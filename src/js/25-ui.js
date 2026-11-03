@@ -131,6 +131,12 @@ var uiTip=(function(){
   function reduced(){
     return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
+  /* тема может примениться позже (View Transition), а сегмент в читалке
+     подсвечивает активную кнопку по state.theme — синхронизируем после
+     фактической смены, иначе подсветка остаётся на прошлой теме */
+  function syncReader(){
+    if(typeof applyReaderPrefs==='function')applyReaderPrefs();
+  }
   document.addEventListener('click',function(e){
     cx=e.clientX||0;cy=e.clientY||0;
   },true);
@@ -145,13 +151,14 @@ var uiTip=(function(){
         /* иконка крутится внутри update-колбэка: круг раскрывает страницу,
            где своп уже идёт — одна связная анимация вместо «тема, потом
            отдельная анимация клика» */
-        var tr=vt.call(document,function(){orig(t);twist()});
+        var tr=vt.call(document,function(){orig(t);twist();syncReader()});
         if(tr&&tr.finished&&tr.finished.catch)tr.finished.catch(function(){});
         return;
       }catch(err){/* без View Transition — просто переключаем */}
     }
     orig(t);
     twist();
+    syncReader();
   };
 })();
 

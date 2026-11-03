@@ -14,7 +14,10 @@
 .lib-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;border-bottom:3px double var(--line);padding-bottom:24px}
 .lib-title{font-family:var(--f-disp);font-weight:400;font-size:clamp(24px,4vw,32px);letter-spacing:.01em;margin-top:12px}
 .lib-stats{font-family:var(--f-ui);font-size:11px;color:var(--ink2);text-align:right;letter-spacing:.04em;line-height:1.8;white-space:nowrap;padding-bottom:4px}
-.stats-panel{margin-top:36px;background:var(--card-glass);border:1px solid var(--line2);border-radius:var(--r-lg);padding:20px 22px 16px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+/* карточка статистики — flex-колонка: в паре с «Что нового» сетка тянет
+   обе карточки до одной высоты, и график забирает свободное место внизу,
+   вместо того чтобы оставлять пустую полосу под легендой */
+.stats-panel{margin-top:36px;background:var(--card-glass);border:1px solid var(--line2);border-radius:var(--r-lg);padding:20px 22px 16px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;display:flex;flex-direction:column}
 .stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:16px;position:relative}
 .stats-big{display:flex;align-items:baseline;gap:8px;margin-top:6px}
 .stats-big b{font-family:var(--f-disp);font-weight:500;font-size:34px;color:var(--accent);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
@@ -23,7 +26,7 @@
 .stats-totals > div{display:flex;flex-direction:column;gap:4px;position:relative;padding-left:12px}
 .stats-totals > div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line2)}
 .stats-totals b{font-family:var(--f-ui);font-size:15px;font-weight:500;color:var(--ink);letter-spacing:.01em;font-variant-numeric:tabular-nums}
-.chart-wrap{position:relative;height:118px;margin-top:4px;margin-bottom:10px}
+.chart-wrap{position:relative;height:118px;margin-top:4px;margin-bottom:10px;flex:1 1 auto;min-height:118px}
 .chart-grid{position:absolute;inset:0 0 0 42px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
 .chart-grid span{position:relative;height:1px;background:var(--line2);opacity:.4}
 .chart-grid span::before{content:attr(data-v);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);font-family:var(--f-ui);font-size:8.5px;color:var(--ink3);letter-spacing:.06em;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -43,12 +43,10 @@ body.ro #edRz{display:none!important}
 body.ro #selbar,
 body.ro #synbar{display:none!important}
 
-/* энциклопедия и заметки: скрыть кнопки добавления/редактирования */
-body.ro #wpAdd,
-body.ro #npAdd,
-body.ro #wvEdit,
-body.ro #wmSave,
-body.ro #wmDelete{display:none!important}
+/* чужая книга: статьи энциклопедии читатель ведёт для себя, поэтому
+   кнопки добавления, правки и удаления остаются доступными, а заметки
+   автора скрыты */
+body.ro #npAdd{display:none!important}
 body.ro .note-acts .note-btn:nth-child(n+2){display:none!important}
 
 /* страховка на случай, если карточка «новая книга» попала под режим */

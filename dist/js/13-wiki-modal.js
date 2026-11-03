@@ -15,7 +15,7 @@ $('#wikiModal').addEventListener('click',function(e){if(e.target===this)closeWik
 $('#wmName').addEventListener('input',updateWikiPreview);
 $('#wmAliases').addEventListener('input',updateWikiPreview);
 $('#wmSave').addEventListener('click',function(){
-  if(isReadOnly())return;
+  if(isReadOnly()&&!isForeign())return;
   var b=book();if(!b)return;
   b.wiki=Array.isArray(b.wiki)?b.wiki:[];
   var name=$('#wmName').value.trim();
@@ -27,21 +27,23 @@ $('#wmSave').addEventListener('click',function(){
   }else{
     b.wiki.push({id:uid(),type:selectedType,name:name,desc:$('#wmDesc').value.trim(),aliases:aliases});
   }
-  b.updated=Date.now();                    /* H5 */
-  persist();invalidateCo();
+  if(isForeign())saveMyWiki(b);            /* чужая книга: статья остаётся у читателя */
+  else{b.updated=Date.now();persist()}     /* H5 */
+  invalidateCo();
   closeWikiModal();renderWiki();
   if(!$('#paneGraph').hidden)scheduleGraph();
   toast('Статья сохранена');
 });
 $('#wmDelete').addEventListener('click',function(){
-  if(isReadOnly())return;
+  if(isReadOnly()&&!isForeign())return;
   var b=book();if(!b||!editingWikiId)return;
   var en=wikiById(editingWikiId);
   uiConfirm('Удалить статью?','«'+(en?en.name:'')+'» исчезнет из энциклопедии.',true).then(function(ok){
     if(!ok)return;
     b.wiki=b.wiki.filter(function(x){return x.id!==editingWikiId});
-    b.updated=Date.now();                    /* H5 */
-    persist();invalidateCo();
+    if(isForeign())saveMyWiki(b);
+    else{b.updated=Date.now();persist()}   /* H5 */
+    invalidateCo();
     closeWikiModal();renderWiki();
     if(!$('#paneGraph').hidden)scheduleGraph();
   });

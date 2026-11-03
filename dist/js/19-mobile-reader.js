@@ -235,6 +235,8 @@ $('#rdFsPlus').addEventListener('click',function(){if(state)rdStepFs(1)});
 
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
+  /* открыт переключатель глав — Esc закрывает только его (28-chapter-switch) */
+  if($('#chSwitch')&&$('#chSwitch').classList.contains('on'))return;
   if(document.body.classList.contains('rd-sheet')){closeReaderSheet();return}
   if(!isReader()||!document.body.classList.contains('rd-ui'))return;
   /* открытая модалка закрывается редакторским обработчиком — панель не гасим

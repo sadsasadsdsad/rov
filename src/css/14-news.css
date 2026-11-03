@@ -160,7 +160,7 @@
   padding:10px 13px;font-family:var(--f-ui);font-size:13.5px;color:var(--ink);
   transition:border-color .15s
 }
-.np-f input:focus,.np-f textarea:focus{outline:none;border-color:var(--ink3)}
+.np-f input:focus,.np-f textarea:focus{outline:none;border-color:var(--accent)}
 .np-f textarea{min-height:260px;resize:vertical;line-height:1.65}
 .np-f-chk{
   display:flex;align-items:center;gap:9px;cursor:pointer;

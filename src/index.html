@@ -8,7 +8,7 @@
               порядок подключения = порядок каскада оригинала;
     <body>  — библиотека (+ вкладки «Мои книги»/«Общие книги»), карточка
               книги (+ блок «Доступ»), рабочая область, модалки, авторизация;
-    перед </body> — 25 последовательных классических <script src="js/NN-*.js">
+    перед </body> — 28 последовательных классических <script src="js/NN-*.js">
               (строгий режим в каждом, подключаются строго по номеру):
               01-ядро … 15-редактор, 16-аккаунты, 17-boot, 18-voice,
               19-mobile-reader — читалка ≤880px, 20-sync — серверная
@@ -17,7 +17,9 @@
               (чат по книге, исправление/улучшение выделения),
               23-music — окно музыки (бесконечная мелодия, Web Audio),
               24-import — импорт книг (FB2/EPUB/PDF/MOBI/HTML/RTF/TXT),
-              25-ui — плавающая подсказка и переключатель темы.
+              25-ui — плавающая подсказка и переключатель темы,
+              26-settings — меню настроек и профиля, 27-news — журнал,
+              28-chapter-switch — список глав по Alt + `.
 
   Добавлено относительно src: #btnVoice/#micPill (голосовой ввод),
   <div id="veil"> перенесён внутрь #workspace, js/18-voice.js,
@@ -29,7 +31,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Черновик — минималистичное приложение для написания книг">
+<meta name="description" content="Черновик — редактор рукописей с главами, энциклопедией книги и картой связей">
 <meta name="theme-color" content="#f4f2ec">
 <title>Черновик — библиотека v0.02</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191712'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23c93a2b' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
@@ -181,7 +183,7 @@
         <li><div class="chg-row"><span class="chg-v">0.01</span><div><div class="chg-t">Первый выпуск</div>
           <p>Редактор с главами, резервные копии и хранение данных в браузере.</p></div></div></li>
       </ol>
-      <div class="chg-foot">обновляется вместе с версией</div>
+      <div class="chg-foot">5 обновлений с v0.01</div>
     </div>
     </div>
     <div class="shared-box" id="sharedBox" hidden>
@@ -529,6 +531,10 @@
       <button type="button" data-i="1">По ширине</button>
     </div>
   </div>
+  <div class="rd-sec">
+    <span class="lbl">Книга</span>
+    <button type="button" class="rd-wide" id="rdWiki">Энциклопедия</button>
+  </div>
 </div>
 
 <button id="zenpill">РЕЖИМ ФОКУСА — ESC, ЧТОБЫ ВЫЙТИ</button>
@@ -734,6 +740,11 @@
 <div id="exportMenu" role="menu" aria-label="Экспорт рукописи"></div>
 <div id="aiScopeMenu" role="menu" aria-label="Охват контекста запроса"></div>
 <div id="accMenu" role="menu" aria-label="Аккаунт"></div>
+<!-- Переключатель глав: Alt + ` (Alt + Tab в браузере забирает система).
+     Список рисует 28-chapter-switch.js; размытие — на вуали. -->
+<div id="chSwitch" role="dialog" aria-modal="true" aria-label="Переключение глав" aria-hidden="true">
+  <div class="chs-grid" id="chsList" role="listbox" aria-label="Главы книги"></div>
+</div>
 <!-- Motion Slide Menu (unlumen) — меню настроек и профиля: уровни
      рендерит 26-settings.js (корень → Профиль / Настройки / бэкап),
      панель выезжает под нажатой аккаунт-кнопкой -->
@@ -775,7 +786,7 @@
   <div class="np-body" id="npBody">
     <ol class="np-list" id="npUpdates" aria-label="Обновления сайта"></ol>
     <div class="np-list np-cards" id="npArticles" aria-label="Статьи разработчиков" hidden></div>
-    <p class="np-empty" id="npEmpty" hidden><b>пока пусто</b>Статьи появятся здесь — их пишет разработчик</p>
+    <p class="np-empty" id="npEmpty" hidden><b>пока пусто</b>Статьи появятся здесь: их пишет разработчик</p>
     <article class="np-read" id="npRead" hidden aria-label="Статья"></article>
     <div class="np-edit" id="npEdit" hidden>
       <div class="np-f"><label for="npFTitle">Заголовок</label>
@@ -824,5 +835,6 @@
 <script src="js/25-ui.js?v=27"></script>
 <script src="js/26-settings.js?v=27"></script>
 <script src="js/27-news.js?v=27"></script>
+<script src="js/28-chapter-switch.js?v=27"></script>
 </body>
 </html>

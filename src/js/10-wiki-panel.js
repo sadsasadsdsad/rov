@@ -139,6 +139,12 @@ $('#wpFull').addEventListener('click',function(){
   });
 });
 $('#wpAdd').addEventListener('click',function(){openWikiModal(null)});
+/* читалка на телефоне: энциклопедия открывается из шита «Aa» */
+var rdWiki=$('#rdWiki');
+if(rdWiki)rdWiki.addEventListener('click',function(){
+  if(typeof closeReaderSheet==='function')closeReaderSheet();
+  toggleWikiPanel(true,'world');
+});
 $('#wpAuto').addEventListener('click',wikiAutoPersons);
 $('#wpSearch').addEventListener('input',function(){
   wikiFilter=this.value;

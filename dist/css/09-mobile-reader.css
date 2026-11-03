@@ -20,7 +20,17 @@
   /* кнопок нет — объём книги виден всегда */
   .cover:hover .cv-words,.cover:focus-within .cv-words{opacity:1}
   .cover.new{display:none}
-  .lib-body{padding:26px 18px 56px}
+  .lib-body{padding:26px 18px 56px;display:flex;flex-direction:column}
+  /* на телефоне сначала полка, потом журнал: «Что нового» — не главный
+     экран, а книги под ним уходят за сгиб. Порядок задан явно, потому что
+     в разметке журнал стоит выше полки */
+  .lib-head{order:0}
+  .shelf{order:1;margin:24px 0 8px}
+  .stats-row{order:2;margin-top:8px}
+  .shared-box{order:2}
+  /* на узком экране список обновлений не режем и не прячем за скрытым
+     скроллом: он идёт после книг, поэтому может быть любой длины */
+  #library .chg-list{max-height:none;overflow:visible}
   .lib-head{padding-bottom:18px}
   /* ===== оглавление книги: чистый список глав ===== */
   .bv-body{padding:24px 16px 48px}
@@ -43,8 +53,9 @@
   body.reader #micPill,
   body.reader #muPill,
   body.reader #spResults,
-  body.reader #exportMenu,
-  body.reader #wikiPanel{display:none!important}
+  body.reader #exportMenu{display:none!important}
+  /* энциклопедию можно открыть из шита «Aa»: тогда она перекрывает читалку */
+  body.reader #wikiPanel:not(.on){display:none!important}
   body.reader #scroller{scrollbar-width:none}
   body.reader #scroller::-webkit-scrollbar{width:0;height:0}
   /* ===== типографика чтения ===== */
@@ -69,7 +80,7 @@
     position:fixed;top:0;left:0;right:0;z-index:64;
     height:calc(50px + env(safe-area-inset-top));
     padding:env(safe-area-inset-top) 8px 0;
-    background:var(--panel-glass);
+    background:var(--panel);
     border-bottom:1px solid var(--line2);
     transform:translateY(-102%);opacity:0;
     transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s;
@@ -85,7 +96,7 @@
     display:flex;flex-direction:column;gap:6px;
     position:fixed;left:0;right:0;bottom:0;z-index:64;
     padding:8px 14px calc(12px + env(safe-area-inset-bottom));
-    background:var(--panel-glass);
+    background:var(--panel);
     border-top:1px solid var(--line2);
     transform:translateY(102%);opacity:0;
     transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s;
@@ -141,4 +152,6 @@
   .rd-ctrl input[type=range]{flex:1;min-width:0}
   .rd-step{flex:0 0 auto;min-width:54px;height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-md);font-family:var(--f-ui);font-size:12px;color:var(--ink2);transition:border-color .16s,color .16s,background .16s}
   .rd-step:active{border-color:var(--accent);color:var(--accent);background:var(--sel)}
+  .rd-wide{display:block;width:100%;height:40px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card);font-family:var(--f-ui);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);transition:border-color .16s,color .16s,background .16s}
+  .rd-wide:active{border-color:var(--accent);color:var(--accent);background:var(--sel)}
 }

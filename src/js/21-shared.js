@@ -25,6 +25,21 @@
 
 function isForeign(){return !!foreignDoc}
 
+/* Личная энциклопедия чужой книги: хранится только у читателя (по id книги)
+   и не уходит автору. Сервер отдаёт чужую книгу без wiki, поэтому при
+   открытии подставляем сюда свои статьи. */
+function myWikiFor(id){
+  if(!id||typeof state==='undefined'||!state||!state.myWiki)return [];
+  var list=state.myWiki[id];
+  return Array.isArray(list)?list:[];
+}
+function saveMyWiki(b){
+  if(!b||!b.id||!isForeign())return;
+  state.myWiki=(state.myWiki&&typeof state.myWiki==='object')?state.myWiki:{};
+  state.myWiki[b.id]=(b.wiki||[]).slice();
+  persist();
+}
+
 /* --- санитайзер HTML глав чужой книги ------------------------------------
  * Чужой HTML попадает в innerHTML редактора/печати/tmp(): враждебная книга
  * может содержать <img onerror>, <svg onload>, javascript:-ссылки. Чистим
@@ -147,6 +162,8 @@ function openForeignBook(b,meta){
   if(!b||typeof b!=='object')return false;
   if(!isReadOnly()){commitNow();clearTimeout(saveTimer)} /* дописать свои правки */
   roNormalize(b);
+  if(meta&&meta.id)b.id=meta.id;
+  b.wiki=myWikiFor(b.id).slice();   /* личные статьи читателя, не автора */
   foreignMeta=meta||{};
   foreignDoc=b;
   document.body.classList.add('ro');
@@ -418,8 +435,15 @@ function openSharedBook(id,token){
     })
     .then(function(j){
       if(!j||!j.book)return false;
+      /* своя книга по ссылке: открываем редактируемую копию, а не чтение */
+      if(j.meta&&j.meta.mine&&j.meta.id&&state.books.some(function(b){return b.id===j.meta.id})){
+        if((location.hash||'').indexOf('#/read/')===0){
+          try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+        }
+        if(typeof openBookOverview==='function'){openBookOverview(j.meta.id);return true}
+      }
       var a=(j.meta&&j.meta.author)?j.meta.author:'';
-      var meta={line:a?('Автор: '+a):'чужая книга',author:a};
+      var meta={line:a?('Автор: '+a):'чужая книга',author:a,id:(j.meta&&j.meta.id)||''};
       openForeignBook(roNormalize(j.book),meta);
       return true;
     })
@@ -441,6 +465,12 @@ function routeReadHash(){
   var tok=(parts[1]||'').replace(/[^a-f0-9]/gi,'').toLowerCase();
   if(!id)return false;
   if(foreignDoc&&foreignDoc.id===id)return true;
+  /* своя книга в этом профиле: ссылка ведёт в обзор, а не в чтение */
+  if(state.books.some(function(b){return b.id===id})){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+    if(typeof openBookOverview==='function')openBookOverview(id);
+    return true;
+  }
   openSharedBook(id,tok||null);
   return true;
 }

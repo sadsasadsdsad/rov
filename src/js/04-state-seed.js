@@ -10,14 +10,14 @@
 "use strict";
 /* ===== памятка / заметки-глава / seed / load ===== */
 function pamatkaHtml(){
-  return '<!--pamatka-v32--><h1>Памятка</h1>'+
-  '<p>Это ваша рукопись: всё, что вы пишете, <strong>сохраняется автоматически</strong>. Кнопка с полкой возвращает к списку книг, стрелка вниз скачивает книгу, <strong>Ctrl&nbsp;+&nbsp;P</strong> печатает её целиком.</p>'+
+  return '<!--pamatka-v36--><h1>Памятка</h1>'+
+  '<p>Это ваша рукопись: всё, что вы пишете, <strong>сохраняется автоматически</strong>. Кнопка с полкой в шапке возвращает к списку книг, стрелка вниз скачивает книгу, <strong>Ctrl&nbsp;+&nbsp;P</strong> печатает её целиком.</p>'+
   '<h2>Заметки</h2>'+
-  '<p>Заметки бывают трёх видов. <strong>Врезка</strong> — блок «Заметка» прямо в тексте главы: виден только вам и <strong>никогда не попадает в печать и экспорт</strong>. Панель заметок собирает все врезки книги. И наконец, <strong>глава «Заметки»</strong> — отдельная глава для свободных записей, тоже исключена из печати и подсчёта слов.</p>'+
-  '<p>Врез: <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;N</strong>, либо <strong>/</strong> и пункт «Заметка». Переключение разделов — плавающие вкладки в верхней части панели: <strong>Мир · Заметки · Карта</strong>.</p>'+
+  '<p>Заметки есть в трёх местах. <strong>Врезка</strong> — блок «Заметка» прямо в тексте главы: виден только вам и <strong>никогда не попадает в печать и экспорт</strong>. Панель заметок собирает все врезки книги. <strong>Глава «Заметки»</strong> — отдельное место для свободных записей, тоже исключена из печати и подсчёта слов.</p>'+
+  '<p>Врезка: <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;N</strong>, либо <strong>/</strong> и пункт «Заметка». Разделы переключают плавающие вкладки в верхней части панели: <strong>Мир · Заметки · Карта</strong>.</p>'+
   '<h2>Карта книги</h2>'+
-  '<p>Вкладка «Карта» показывает <strong>структуру книги</strong>: главный герой в центре, вокруг — его прямые связи. Три режима: <strong>Радиальная</strong> (кольца по уровням), <strong>Круг</strong> и <strong>Силы</strong> (живая симуляция). Ползунки регулируют <strong>глубину</strong> (число шагов от главного узла) и <strong>порог силы связи</strong>.</p>'+
-  '<p>Двойной клик по любому персонажу — <strong>фокус</strong> на нём: покажет только его связи. Перетащите узел — он <strong>закрепится</strong>; повторный перетаск закрепит заново, снять — кнопка «Вписать и сбросить фокус».</p>'+
+  '<p>Вкладка «Карта» показывает <strong>структуру книги</strong>: главный герой в центре, вокруг — его прямые связи. Три режима: <strong>Радиальная</strong> (кольца по уровням), <strong>Круг</strong> и <strong>Силы</strong> (узлы сами находят места). Ползунки регулируют <strong>глубину</strong> (число шагов от главного узла) и <strong>порог силы связи</strong>.</p>'+
+  '<p>Двойной клик по любому персонажу — <strong>фокус</strong> на нём: покажет только его связи. Перетащите узел — он <strong>закрепится</strong> на месте; снять закрепление — кнопка «Вписать и сбросить фокус».</p>'+
   '<p><strong>Колесо мыши</strong> — зум, <strong>перетаскивание по пустому месту</strong> — сдвиг карты, кнопки зума — в правом нижнем углу.</p>'+
   '<h2>История и откат</h2>'+
   '<p>В библиотеке под графиком — <strong>полоса дней</strong>. Клик по дню открывает страницу: по каждой книге и главе видно прирост и убыль слов, там же кнопка «Откатить». Хранятся последние 30 дней.</p>'+
@@ -29,6 +29,7 @@ function pamatkaHtml(){
   '<p>Поле поиска в шапке ищет одновременно <strong>по тексту глав</strong>, <strong>по энциклопедии</strong> и <strong>по заметкам</strong> — три колонки результатов.</p>'+
   '<h2>Горячие клавиши</h2>'+
   '<p><strong>Ctrl&nbsp;+&nbsp;B</strong> — жирный, <strong>Ctrl&nbsp;+&nbsp;I</strong> — курсив, <strong>Ctrl&nbsp;+&nbsp;F</strong> — поиск, <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;M</strong> — метка, <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;N</strong> — заметка.</p>'+
+  '<p><strong>Alt&nbsp;+&nbsp;`</strong> (клавиша с «ё») — главы книги: держите <strong>Alt</strong>, жмите <strong>`</strong>, чтобы листать, отпустите — чтобы открыть.</p>'+
   '<p><strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;1</strong> — заголовок главы, <strong>2</strong> — подзаголовок, <strong>3</strong> — цитата, <strong>4</strong> — заметка, <strong>0</strong> — текст.</p>'+
   '<h2>Быстрый ввод</h2>'+
   '<p><strong>/</strong> в начале строки — меню блоков. <strong>#</strong> или <strong>##</strong> + пробел — заголовок. Три дефиса <strong>---</strong> — разделитель.</p>'+
@@ -38,7 +39,7 @@ function pamatkaHtml(){
 function notesChapterHtml(){
   return '<h1>Заметки</h1>'+
     '<p>Свободное поле для записей: планы, сцены, вопросы к самому себе. Эта глава <strong>не попадает в печать, экспорт и подсчёт слов</strong> — она существует только внутри «Черновика».</p>'+
-    '<p>Если нужна заметка привязанная к конкретному месту в тексте — поставьте курсор в главе и нажмите <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;N</strong>. Такая врезка появится и в панели «Заметки», и её видно только вам.</p>';
+    '<p>Если нужна заметка, привязанная к конкретному месту в тексте, поставьте курсор в главе и нажмите <strong>Ctrl&nbsp;+&nbsp;Alt&nbsp;+&nbsp;N</strong>. Такая врезка появится в панели «Заметки», и видите её только вы.</p>';
 }
 function refreshPamatka(b){
   if(!b||!Array.isArray(b.chapters))return;
@@ -49,7 +50,7 @@ function refreshPamatka(b){
     if(isPamatka(c)){ch=c;break}
   }
   if(!ch)b.chapters.push({id:uid(),html:pamatkaHtml(),marks:[]});
-  else if(ch.html.indexOf('pamatka-v32')<0)ch.html=pamatkaHtml();
+  else if(ch.html.indexOf('pamatka-v36')<0)ch.html=pamatkaHtml();
 }
 function ensureNotesChapter(b){
   if(!b)return null;
@@ -137,6 +138,7 @@ function initState(){
   state.spell=false;
   state.ui=(state.ui&&typeof state.ui==='object')?state.ui:{};
   state.stats=(state.stats&&typeof state.stats==='object')?state.stats:{};
+  state.myWiki=(state.myWiki&&typeof state.myWiki==='object')?state.myWiki:{};   /* личные энциклопедии чужих книг */
 
   var changed=false;
   Object.keys(state.stats).forEach(function(k){
@@ -193,6 +195,7 @@ function normalizeState(s){
     activeBookId:null,heroes:Array.isArray(s.heroes)?s.heroes:[],
     ui:(s.ui&&typeof s.ui==='object')?s.ui:{},
     stats:(s.stats&&typeof s.stats==='object')?s.stats:{},
+    myWiki:(s.myWiki&&typeof s.myWiki==='object')?s.myWiki:{},
     books:s.books.map(function(b){
       return {
         id:(typeof b.id==='string'&&b.id)?b.id:uid(),

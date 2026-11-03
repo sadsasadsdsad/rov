@@ -68,6 +68,14 @@
   .gp-name{flex:0 0 42%}
   .wp-tab{min-width:0;padding:7px 10px;font-size:9px}
   .gp-slider{min-width:100px;font-size:8px}
+  /* авторизация: правила ниже базовых .auth-* в этом же файле, поэтому
+     селекторы с #authScreen — иначе медиазапрос проигрывает каскаду */
+  body #authScreen{padding:14px}
+  #authScreen .auth-card{padding:24px 16px 16px}
+  /* три вкладки в одну строку: «НОВЫЙ ПРОФИЛЬ» не переносится и не
+     растягивает пилюлю на два этажа */
+  #authScreen .auth-tabs{gap:2px;padding:3px}
+  #authScreen .auth-tab{font-size:9px;letter-spacing:.06em;padding:8px 4px;white-space:nowrap}
 }
 #exportMenu{position:fixed;z-index:95;width:250px;background:var(--card-glass);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:6px;opacity:0;visibility:hidden;transform:translateY(6px) scale(.98);pointer-events:none;transition:opacity .16s,visibility .16s,transform .16s}
 #exportMenu.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}

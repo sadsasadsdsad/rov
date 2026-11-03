@@ -121,8 +121,11 @@ function setAuthMode(m){
   $('#authNameField').hidden=isSignin;
   $('#authPassOpt').hidden=isSignin;
   $('#authPass2Field').hidden=true;
+  $('#authPass2').value='';
   $('#authPass').autocomplete=isSignin?'current-password':'new-password';
-  $('#authSub').textContent=isSignin?'вход в аккаунт':(isSignup?'новый профиль':'выберите профиль');
+  /* подпись не повторяет активную вкладку: в «Новом профиле» она говорит,
+     где появится имя, во «Входе» — что вводить */
+  $('#authSub').textContent=isSignin?'логин и пароль от профиля':(isSignup?'имя видно на полке и в книгах':'выберите профиль');
   if(isSignup||isSignin){
     $('#authSubmit').textContent=isSignin?'ВОЙТИ':'СОЗДАТЬ ПРОФИЛЬ';
     authError('');
@@ -538,7 +541,15 @@ $('#authLogin').addEventListener('input',function(){
   else if(authMode!=='signin'&&findUser(v)){hint.textContent='логин уже занят';hint.className='auth-hint err'}
   else{hint.textContent='логин подходит';hint.className='auth-hint ok'}
 });
-$('#authPass').addEventListener('input',updateStrength);
+/* пароль введён — сразу показываем «повторите пароль»: раньше поле
+   появлялось только после отправки, и ошибка «пароли не совпадают»
+   возникала до того, как человек видел второе поле */
+$('#authPass').addEventListener('input',function(){
+  updateStrength();
+  var show=authMode==='signup'&&!!this.value;
+  $('#authPass2Field').hidden=!show;
+  if(!show){$('#authPass2').value='';authError('')}
+});
 $('#authPassToggle').addEventListener('click',function(){
   var inp=$('#authPass');
   var show=inp.type==='password';

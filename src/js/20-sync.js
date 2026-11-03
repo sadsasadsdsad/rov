@@ -242,6 +242,113 @@ function applyProfile(pd) {
   } catch (e) {}
 }
 
+/* ---------- склейка копий одной книги ----------
+   Одна и та же рукопись может лежать двумя строками: локальная копия
+   (набрана офлайн) и серверная (уже опубликована). id у них разные, поэтому
+   сверка раньше оставляла обе карточки. Копиями считаем книги с одинаковым
+   названием и одинаковым текстом видимых глав: оставляем лучшую, остальные
+   удаляем локально и на сервере. */
+function bookStamp(b){
+  var out='';
+  (Array.isArray(b&&b.chapters)?b.chapters:[]).forEach(function(ch){
+    if(!ch||ch.kind==='notes')return;
+    if(typeof isPamatka==='function'&&isPamatka(ch))return;
+    out+=htmlText(ch.html,true).replace(/\s+/g,' ').trim()+'\n';
+  });
+  return out.replace(/\s+$/,'');
+}
+function copyRank(b,onServer){
+  var r=0;
+  if(b&&b.visibility==='public')r=8;
+  else if(b&&b.visibility==='unlisted')r=4;
+  return r+(onServer?2:0);
+}
+function copyBetter(a,b,onServerA,onServerB){
+  var ra=copyRank(a,onServerA),rb=copyRank(b,onServerB);
+  if(ra!==rb)return ra>rb;
+  return (a.updated||0)>(b.updated||0);   /* при равенстве оставляем прежнюю */
+}
+function copyWikiInto(keep,drop){
+  keep.wiki=Array.isArray(keep.wiki)?keep.wiki:[];
+  (Array.isArray(drop.wiki)?drop.wiki:[]).forEach(function(w){
+    if(!w||!w.name)return;
+    var low=String(w.name).trim().toLowerCase(),hit=null,q;
+    for(q=0;q<keep.wiki.length;q++){
+      if(keep.wiki[q]&&String(keep.wiki[q].name||'').trim().toLowerCase()===low){hit=keep.wiki[q];break}
+    }
+    if(!hit){keep.wiki.push(w);return}
+    if(!hit.desc&&w.desc)hit.desc=w.desc;
+    if(!hit.type&&w.type)hit.type=w.type;
+    hit.aliases=Array.isArray(hit.aliases)?hit.aliases:[];
+    var seen={};
+    hit.aliases.concat(Array.isArray(w.aliases)?w.aliases:[]).forEach(function(a){
+      if(!a)return;
+      var al=String(a).trim();if(!al)return;
+      var ll=al.toLowerCase();
+      if(ll===String(hit.name||'').trim().toLowerCase()||seen[ll])return;
+      seen[ll]=1;hit.aliases.push(al);
+    });
+  });
+}
+function mergeCopyBooks(S){
+  var byTitle={},titles=[];
+  state.books.forEach(function(b){
+    if(!b||!b.id)return;
+    var t=String(b.title||'').trim().toLowerCase();
+    if(!byTitle[t]){byTitle[t]=[];titles.push(t)}
+    byTitle[t].push(b);
+  });
+  var groups={},groupOf={};
+  titles.forEach(function(t){
+    var list=byTitle[t];
+    if(list.length<2)return;               /* разные названия не трогаем */
+    list.forEach(function(b){
+      var st=bookStamp(b);
+      if(!st)return;                       /* пустые книги не склеиваем */
+      var key=t+'\u0000'+st;
+      if(!groups[key])groups[key]=[];
+      groups[key].push(b);
+      groupOf[b.id]=key;
+    });
+  });
+  var keepByKey={},remap={},merged=false;
+  Object.keys(groups).forEach(function(key){
+    var list=groups[key];
+    if(list.length<2)return;
+    var keep=list[0],j;
+    for(j=1;j<list.length;j++){
+      if(copyBetter(list[j],keep,!!S[list[j].id],!!S[keep.id]))keep=list[j];
+    }
+    for(j=0;j<list.length;j++){
+      var drop=list[j];
+      if(drop===keep)continue;
+      copyWikiInto(keep,drop);
+      keep.customTypes=Array.isArray(keep.customTypes)?keep.customTypes:[];
+      var have={};
+      keep.customTypes.forEach(function(t){if(t&&t.k)have[t.k]=1});
+      (Array.isArray(drop.customTypes)?drop.customTypes:[]).forEach(function(t){
+        if(t&&t.k&&!have[t.k]){keep.customTypes.push(t);have[t.k]=1}
+      });
+      if(!keep.author&&drop.author)keep.author=drop.author;
+      remap[drop.id]=keep.id;
+      delete Sync.sentBooks[drop.id];
+      if(S[drop.id])Sync.tombBook(drop.id);   /* серверную строку удалим */
+      merged=true;
+    }
+    keepByKey[key]=keep;
+    keep.updated=Date.now();                 /* правки уедут на сервер */
+  });
+  if(!merged)return null;
+  var out=[];
+  state.books.forEach(function(b){
+    if(!b||!b.id){out.push(b);return}
+    var key=groupOf[b.id];
+    if(!key||!keepByKey[key]||keepByKey[key]===b)out.push(b);
+  });
+  state.books=out;
+  return remap;
+}
+
 function reconcile(srv) {
   if (!state || !Array.isArray(state.books)) return;
   /* Сначала дописываем то, что набрано в DOM: подмена книг/глав ниже могла
@@ -315,6 +422,23 @@ function reconcile(srv) {
     }
   });
   state.books = out;
+
+  /* одна и та же рукопись двумя строками (локальная копия + серверная) —
+     склеиваем, иначе на полке две карточки: выложенная и закрытая */
+  var copyRemap = mergeCopyBooks(S);
+  if (copyRemap) {
+    var activeDropped = !!(state.activeBookId && copyRemap[state.activeBookId]);
+    if (activeDropped) state.activeBookId = copyRemap[state.activeBookId];
+    if (appliedActive && copyRemap[appliedActive]) appliedActive = copyRemap[appliedActive];
+    if (activeDropped) {
+      try {
+        if (typeof workspace !== 'undefined' && workspace && !workspace.hidden && typeof loadChapter === 'function') {
+          loadChapter(currentCh());
+        } else if (typeof renderBookView === 'function') renderBookView();
+      } catch (e) {}
+    }
+    try { if (Sync.markDirty) Sync.markDirty() } catch (e) {}   /* удаление копии уедет на сервер */
+  }
 
   /* после подмены активной книги (M1) — перечитать главу в редакторе,
      иначе DOM останется со старым текстом, а state уже новый */

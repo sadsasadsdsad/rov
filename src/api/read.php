@@ -67,6 +67,7 @@ function strip_nb(string $html): string
     return $html;
 }
 
+$me  = current_user();
 $row = null;
 if ($tok !== '') {
     $r = db_one('SELECT * FROM books WHERE share_token = ?', [$tok]);
@@ -80,7 +81,6 @@ if (!$row && $id !== '') {
     if ($r && (string)$r['visibility'] === 'public') $row = $r;
     if (!$row) {
         /* своя книга — можно и по id с cookie */
-        $me = current_user();
         if ($r && $me && (string)$me['id'] === (string)$r['user_id']) $row = $r;
     }
 }
@@ -119,5 +119,6 @@ json_out([
         'title'   => (string)$row['title'],
         'author'  => (string)$row['author'],
         'updated' => (int)$row['updated'],
+        'mine'    => ($me && (string)$me['id'] === (string)$row['user_id']),
     ],
 ]);

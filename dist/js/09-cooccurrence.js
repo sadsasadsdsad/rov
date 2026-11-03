@@ -513,7 +513,7 @@ function wikiDetectPersons(b){
   });
 }
 function wikiAutoPersons(){
-  if(isReadOnly()){toast('Чужая книга — только чтение');return}
+  if(isReadOnly()&&!isForeign()){toast('Чужая книга — только чтение');return}
   var b=book();if(!b)return;
   b.wiki=Array.isArray(b.wiki)?b.wiki:[];
   var merged=wikiMergeDupes(b);   /* старые дубли («Марьей Ивановной») схлопываются */
@@ -538,8 +538,9 @@ function wikiAutoPersons(){
     known[low]=1;added++;
   }
   if(!added&&!merged){toast('Новых персонажей не нашлось');return}
-  b.updated=Date.now();
-  persist();invalidateCo();
+  if(isForeign())saveMyWiki(b);            /* чужая книга: пополняем личную энциклопедию */
+  else{b.updated=Date.now();persist()}
+  invalidateCo();
   if($('#wikiPanel').classList.contains('on')){renderWikiFilters();renderWiki()}
   if(!$('#paneGraph').hidden)scheduleGraph();
   toast(merged?(added?('Слито дублей: '+merged+' · новых персонажей: '+added):('Слито дублей: '+merged)):('Добавлено персонажей: '+added));
@@ -652,7 +653,12 @@ function renderWiki(){
     if((en.desc||'').toLowerCase().indexOf(q)>=0)return true;
     return (en.aliases||[]).some(function(a){return a.toLowerCase().indexOf(q)>=0});
   });
-  if(!entries.length){wpBody.innerHTML='<div class="wp-empty">здесь живёт мир вашей книги: добавляйте города, страны, персонажей, предметы и события.<br><br>Вкладка <b>«Карта»</b> сама построит структурную схему связей.</div>';return}
+  if(!entries.length){
+    var empty=isForeign()
+      ?'это ваша личная энциклопедия по чужой книге. статьи видите только вы, автор их не получает.'
+      :'здесь живёт мир вашей книги: добавляйте города, страны, персонажей, предметы и события.';
+    wpBody.innerHTML='<div class="wp-empty">'+empty+'<br><br>Вкладка <b>«Карта»</b> сама построит структурную схему связей.</div>';return;
+  }
   if(!shown.length){wpBody.innerHTML='<div class="wp-empty">ничего не найдено — попробуйте другой запрос или тип</div>';return}
   allTypes().forEach(function(tp){
     var group=shown.filter(function(en){return en.type===tp.k});
@@ -675,12 +681,13 @@ function renderWiki(){
       card.addEventListener('click',function(){openWikiView(en.id)});
       card.querySelector('.wk-del').addEventListener('click',function(e){
         e.stopPropagation();
-        if(isReadOnly())return;              /* M5: guard ro-режима */
+        if(isReadOnly()&&!isForeign())return; /* M5: guard ro-режима */
         uiConfirm('Удалить статью?','«'+en.name+'» исчезнет из энциклопедии.',true).then(function(ok){
           if(!ok)return;
           b.wiki=b.wiki.filter(function(x){return x.id!==en.id});
-          b.updated=Date.now();              /* H5 */
-          persist();invalidateCo();renderWiki();
+          if(isForeign())saveMyWiki(b);
+          else{b.updated=Date.now();persist()} /* H5 */
+          invalidateCo();renderWiki();
         });
       });
       wrap.appendChild(card);
@@ -689,7 +696,7 @@ function renderWiki(){
   });
 }
 function openWikiModal(id,prefill){
-  if(isReadOnly()){toast('Чужая книга — только чтение');return}
+  if(isReadOnly()&&!isForeign()){toast('Чужая книга — только чтение');return}
   editingWikiId=id||null;
   var en=id?wikiById(id):null;
   if($('#wikiModal')._dragReset)$('#wikiModal')._dragReset();

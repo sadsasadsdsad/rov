@@ -26,9 +26,10 @@
    За полупрозрачной вуалью (--veil-glass) страница мягко размывается —
    модалка отделяется от фона стеклом, а не только затемнением. Сами
    модалки и всё остальное остаются плотной бумагой: blur живёт только
-   на оверлеях-вушках (#veil — фон панели энциклопедии). Всё в ОДНОМ
+   на оверлеях-вушках (#veil — фон панели энциклопедии, #chSwitch —
+   переключатель глав). Всё в ОДНОМ
    правиле и в ОДНУ строку — verify-dist следит, что блюр не разбредётся */
-#dayModal,#wikiViewModal,#wikiModal,#askModal,#aiSetModal,#aiResModal,#veil{backdrop-filter:blur(var(--modal-blur,16px));-webkit-backdrop-filter:blur(var(--modal-blur,16px))}
+#dayModal,#wikiViewModal,#wikiModal,#askModal,#aiSetModal,#aiResModal,#veil,#chSwitch{backdrop-filter:blur(var(--modal-blur,16px));-webkit-backdrop-filter:blur(var(--modal-blur,16px))}
 /* ══ Главная: график в левой половине, «что нового» — в правой ══════════ */
 .stats-row{
   display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;
@@ -258,3 +259,37 @@ body[data-msize="large"] .wm-card{width:min(920px,96vw)}
 body[data-msize="large"] .wv-inner{width:min(1400px,97vw)}
 body[data-msize="large"] .ai-res-card{width:min(940px,96%)}
 body[data-msize="large"] .ai-set-card{width:min(760px,96%)}
+/* ══ Переключатель глав (Alt + `) — карточки как на странице книги ═════
+   Только сетка глав на размытой вуали: без шапки книги, доступа и кнопки
+   «Новая глава». Карточки — те же .bv-card из 03-bookview-workspace.css. */
+#chSwitch{position:fixed;inset:0;z-index:510;padding:clamp(14px,4vh,40px) clamp(12px,1.5vw,24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--veil-glass);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s}
+#chSwitch.on{opacity:1;visibility:visible}
+.chs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px;width:min(1420px,100%);margin:0 auto;transform:translateY(10px) scale(.994);transition:transform .26s cubic-bezier(.2,.7,.2,1)}
+#chSwitch.on .chs-grid{transform:none}
+#chSwitch .bv-card{animation:none}
+#chSwitch .bv-card:hover{transform:none}
+#chSwitch .bv-card.sel{background:linear-gradient(var(--hover),var(--hover)),var(--card-glass);border-color:var(--accent);box-shadow:none}
+#chSwitch .bv-card:focus{outline:none}
+#chSwitch .bv-card.cur{box-shadow:inset 0 0 0 1px var(--accent)}
+/* на телефоне страница книги прячет превью ради компактного списка —
+   в переключателе они нужны: это те же карточки, что на фото */
+@media (max-width:880px){
+  #chSwitch .bv-ex{display:flex}
+  #chSwitch .bv-meta{display:block}
+}
+@media (max-width:560px){
+  #chSwitch{padding:12px}
+  .chs-grid{grid-template-columns:1fr;gap:14px}
+  #chSwitch .bv-card{padding:10px 11px 8px}
+}
+@media (prefers-reduced-motion:reduce){#chSwitch,.chs-grid{transition:none}}
+/* ══ Общая плавность: недостающие переходы у кнопок и нажатий ══════════
+   Классовые правила выше главнее — здесь только то, что раньше менялось
+   мгновенно: кнопки без своего transition, иконки и меню настроек. */
+button,a{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,opacity .18s ease,transform .18s cubic-bezier(.2,.7,.2,1)}
+.ibtn{transition:color .18s,transform .16s cubic-bezier(.2,.7,.2,1)}
+.sibtn{transition:color .15s,transform .16s cubic-bezier(.2,.7,.2,1)}
+.sibtn:active{transform:scale(.9)}
+.sm-item,.sm-item .ic,.sm-back,.sm-seg button{transition-duration:.14s}
+.m-btn{transition:border-color .18s,color .18s,background .18s,box-shadow .18s,transform .16s cubic-bezier(.2,.7,.2,1)}
+.m-btn:active{transform:scale(.975)}
