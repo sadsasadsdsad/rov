@@ -14,8 +14,21 @@ function setLayoutVars(){
   var u=state.ui,r=document.documentElement.style;
   r.setProperty('--side-w',(u.sideW||272)+'px');
   r.setProperty('--wiki-w',(u.wikiW||390)+'px');
-  r.setProperty('--ed-w',(u.edW||660)+'px');
+  r.setProperty('--ed-w',edWidth()+'px');
   positionEdRz();
+}
+/* ширина колонки текста: пока автор её не трогал, подстраиваемся под экран —
+   на широком мониторе колонка не должна теряться в пустоте. Стоит потянуть
+   ручку (или нажать стрелки) — дальше уважаем выбор автора */
+function edWidth(){
+  var u=(state&&state.ui)?state.ui:null;
+  if(!u)return 660;
+  if(u.edWset)return u.edW||660;
+  /* ширина, выставленная в старой версии (перетаскиванием), тоже уважается:
+     660 — это заводская, её можно улучшать под экран */
+  if(u.edW&&u.edW!==660)return u.edW;
+  var fit=Math.round(Math.min(720,Math.max(600,innerWidth*0.40)));
+  return Math.max(u.edW||660,fit);
 }
 function positionEdRz(){
   if(workspace.hidden)return;
@@ -33,19 +46,25 @@ function dragX(handle,onMove){
   handle.addEventListener('pointerup',function(){active=false;handle.classList.remove('on');persist()});
   handle.addEventListener('pointercancel',function(){active=false;handle.classList.remove('on')});
 }
-dragX(edRz,function(dx){state.ui.edW=clamp((state.ui.edW||660)+dx*2,520,1040);document.documentElement.style.setProperty('--ed-w',state.ui.edW+'px');positionEdRz()});
+dragX(edRz,function(dx){
+  if(!state.ui.edWset){state.ui.edW=edWidth();state.ui.edWset=1}   /* сначала фиксируем текущую ширину, потом правим */
+  state.ui.edW=clamp(state.ui.edW+dx*2,520,1040);
+  document.documentElement.style.setProperty('--ed-w',state.ui.edW+'px');positionEdRz();
+});
 /* ручка ширины с клавиатуры (role=separator + tabindex в index.html) */
 edRz.addEventListener('keydown',function(e){
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   e.preventDefault();
   if(typeof state==='undefined'||!state)return;
-  state.ui.edW=clamp((state.ui.edW||660)+(e.key==='ArrowRight'?16:-16),520,1040);
+  if(!state.ui.edWset){state.ui.edW=edWidth();state.ui.edWset=1}
+  state.ui.edW=clamp(state.ui.edW+(e.key==='ArrowRight'?16:-16),520,1040);
   document.documentElement.style.setProperty('--ed-w',state.ui.edW+'px');
   positionEdRz();persist();
 });
 addEventListener('resize',function(){
   positionEdRz();
   if(typeof state==='undefined'||!state)return;   /* M8: ресайз до старта приложения */
+  if(!state.ui.edWset)document.documentElement.style.setProperty('--ed-w',edWidth()+'px');
   updateStats();
   if(searchOpen)positionSearchResults();
   if(!$('#paneGraph').hidden)scheduleGraph();

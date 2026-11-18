@@ -17,8 +17,15 @@
      --sel — на нём старое значение давало 3.9:1 (нужно 4.5:1), на карточке
      и панели новое даёт 5.8:1 / 5.0:1 */
   --accent:#b7301f; --sel:rgba(183,48,31,.16);
+  /* акцент для текста поверх --sel (инициалы в .ava): 5.4:1 на подложке,
+     сам --accent там даёт 4.1:1 и проваливает контраст мелкого кегля */
+  --accent-ink:#9a2716;
   --hover:rgba(25,23,18,.06);
   --neg:#3f7a52;
+  /* твёрдая «страница» под карточкой книги: полоса справа и снизу */
+  --page-edge:#c9c0ac;
+  /* чип: подложка всегда того же цвета, что и твёрдая «тень» карточки */
+  --chip:var(--page-edge); --chip-ink:#1e1e1e;
   --shadow:0 14px 34px rgba(25,23,18,.16);
   --shadow-sm:0 1px 2px rgba(25,23,18,.06),0 8px 20px -14px rgba(25,23,18,.35);
   --card-glass:#fbfaf5;                      /* плотная бумага: блюра нет */
@@ -29,19 +36,22 @@
   --f-serif:'Literata',Georgia,'Times New Roman',serif;
   --f-ui:'JetBrains Mono',ui-monospace,Menlo,monospace;
   --f-disp:'Unbounded',var(--f-ui);
+  --f-plex:'IBM Plex Sans','Inter','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#161411; --panel:#1b1815; --card:#221e19; --glow:rgba(255,255,255,.03);
+  --bg:#1a1715; --panel:#25211c; --card:#25211c; --glow:rgba(255,255,255,.03);
   --ink:#ece7d8; --ink2:#b8b1a1; --ink3:#8d8778;
   --line:rgba(233,228,214,.2); --line2:rgba(233,228,214,.1);
   --accent:#ff6a52; --sel:rgba(255,106,82,.24);
+  --accent-ink:#ff7d68;
   --hover:rgba(233,228,214,.08);
   --neg:#5da678;
+  --page-edge:#8f8878;
   --shadow:0 16px 40px rgba(0,0,0,.55);
   --shadow-sm:0 1px 2px rgba(0,0,0,.4),0 10px 24px -14px rgba(0,0,0,.6);
-  --card-glass:#221e19;                      /* плотная бумага: блюра нет */
-  --panel-glass:rgba(19,17,16,.92);
+  --card-glass:#25211c;                      /* плотная бумага: блюра нет */
+  --panel-glass:rgba(26,23,21,.94);
   --veil-glass:rgba(10,9,7,.52);
 }
 [data-theme="sepia"]{
@@ -51,8 +61,10 @@
   --line:rgba(58,48,36,.2); --line2:rgba(58,48,36,.11);
   /* #b0642c давал 3.9:1 на карточке и 3.1:1 на --sel — утемнён до 5.8/4.7 */
   --accent:#8a4d20; --sel:rgba(138,77,32,.18);
+  --accent-ink:#7a3f18;
   --hover:rgba(58,48,36,.07);
   --neg:#3f6b40;
+  --page-edge:#c2b18d;
   --shadow:0 14px 34px rgba(58,48,36,.18);
   --shadow-sm:0 1px 2px rgba(58,48,36,.08),0 8px 20px -14px rgba(58,48,36,.35);
   --card-glass:#f8eedb;                      /* плотная бумага: блюра нет */
@@ -64,7 +76,7 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-serif);overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .4s,color .4s}
 ::selection{background:var(--sel)}
-body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;display:none}
 body::before{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(130% 85% at 50% 45%,transparent 22%,var(--bg) 82%)}
 body.zen::before{opacity:.9}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
@@ -91,10 +103,11 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 .brand .dia{width:8px;height:8px;background:var(--accent);transform:rotate(45deg);flex:0 0 auto}
 .brand b{font-family:var(--f-disp);font-weight:500;font-size:12px;letter-spacing:.32em}
 .brand small{font-family:var(--f-ui);font-size:9px;color:var(--ink3);letter-spacing:.1em;margin-top:2px}
-.ibtn{width:34px;height:34px;display:grid;place-items:center;color:var(--ink2);transition:color .18s;flex:0 0 auto;border:0;background:transparent;padding:0}
-.ibtn:hover{color:var(--ink)}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;color:var(--ink2);border-radius:var(--r-sm);transition:color .16s,background-color .16s,transform .14s;flex:0 0 auto;border:0;background:transparent;padding:0}
+.ibtn:hover{color:var(--ink);background:var(--hover)}
 .ibtn:active{transform:scale(.94)}
-.ibtn.on{color:var(--accent)}
+.ibtn.on{color:var(--accent);background:var(--sel)}
+.ibtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #btnVoice.on{background:var(--sel);border-radius:var(--r-md)}
 #btnVoice.unsup{opacity:.45}
 .ibtn svg{width:18px;height:18px;display:block}

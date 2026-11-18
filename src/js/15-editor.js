@@ -225,7 +225,7 @@ function refreshFloats(){
       var r=s.getRangeAt(0).getBoundingClientRect();
       var x=Math.min(Math.max(r.left+r.width/2,90),innerWidth-90);
       selbar.style.left=x+'px';
-      selbar.style.top=Math.max(60,r.top-34)+'px';
+      selbar.style.top=Math.max(60,r.top-36)+'px';
       showBar=true;
       try{
         selbar.querySelector('[data-cmd=bold]').classList.toggle('active',document.queryCommandState('bold'));
@@ -280,7 +280,31 @@ document.addEventListener('selectionchange',function(){
     }
   }catch(e){}
 });
-scroller.addEventListener('scroll',function(){selbar.classList.remove('on');hideSynbar()});
+/* прокрутка не снимает выделение и не прячет панель форматирования:
+   пересчитываем её место в следующем кадре, чтобы не дёргать layout
+   на каждый пиксель; панель уходит, только когда выделения нет */
+var selScrollTid=0;
+scroller.addEventListener('scroll',function(){
+  if(selScrollTid)return;
+  selScrollTid=requestAnimationFrame(function(){
+    selScrollTid=0;
+    var s=getSelection();
+    if(s.rangeCount&&editor.contains(s.anchorNode)&&!s.isCollapsed&&String(s).trim()){
+      var r=s.getRangeAt(0).getBoundingClientRect();
+      var x=Math.min(Math.max(r.left+r.width/2,90),innerWidth-90);
+      selbar.style.left=x+'px';
+      selbar.style.top=Math.max(60,r.top-36)+'px';
+      selbar.classList.add('on');
+    }else{
+      selbar.classList.remove('on');
+      hideSynbar();
+    }
+  });
+},{passive:true});
+/* клик по пустому месту панелей не уводит фокус из редактора */
+[selbar,synbar].forEach(function(el){
+  el.addEventListener('mousedown',function(e){if(e.target===el)e.preventDefault()});
+});
 
 editor.addEventListener('keydown',function(e){
   if(isReader()||isReadOnly())return;
@@ -393,8 +417,13 @@ function updateStatsNow(){
   var m=Math.ceil(w/180);
   var pos='',b=book();
   if(b){
-    var ch=currentCh(),idx=ch?b.chapters.indexOf(ch):-1;
-    if(idx>=0)pos='гл. '+(idx+1)+'/'+b.chapters.length+' · ';
+    var ch=currentCh();
+    /* служебные главы (Заметки, Памятка) не входят в счёт: иначе номер
+       уезжает и «3/16» врёт о реальном числе глав рукописи */
+    var textChs=b.chapters.filter(function(c){return !isNotesCh(c)&&!isPamatka(c)});
+    var idx=ch?textChs.indexOf(ch):-1;
+    if(idx>=0)pos='гл. '+(idx+1)+'/'+textChs.length+' · ';
+    else if(ch)pos=chapterTitle(ch)+' · ';   /* Заметки, Памятка — без номера */
   }
   var narrow=innerWidth<=560;
   var right=pos;
@@ -597,26 +626,12 @@ function patchChapterAgg(ch){
     return;
   }
 }
-/* обложка полки: число слов — когда все главы книги посчитаны */
+/* обложка полки: счётчик слов больше не печатается на карточке,
+   но общий итог полки по-прежнему дозаписывается по мере подсчёта глав */
 function patchCoverWc(b){
   if(library.hidden||shelf.hidden)return;   /* полку закрыли или открыли другой раздел */
   var w=bookWordsCached(b);if(w==null)return;
-  var els=shelf.querySelectorAll('.cover[data-b="'+b.id+'"] .cv-words');
-  if(!els.length)return;
-  for(var i=0;i<els.length;i++)els[i].textContent=fmt(w)+' '+plural(w,'слово','слова','слов');
   patchLibStats();
-}
-/* цитата обложки — первая строка первой главы, порцией в фоне */
-function queueCoverExc(b){
-  bgJob(function(){
-    if(library.hidden||shelf.hidden)return;
-    var els=shelf.querySelectorAll('.cover[data-b="'+b.id+'"] .cv-exc');
-    if(!els.length)return;
-    var exc=bookExcerpt(b);                 /* DOM-разбор — порцией, не в момент клика */
-    for(var i=0;i<els.length;i++){
-      if(exc){els[i].hidden=false;els[i].textContent=exc}else els[i].hidden=true;
-    }
-  });
 }
 /* все главы книги — в фоновые порции (слова обложки, итог полки) */
 function queueBookWc(b){
@@ -638,7 +653,8 @@ function patchLibStats(){
   $('#libStats').innerHTML=libStatsHtml(n,total);
 }
 
-var CH_EMPTY_MAX=100;   /* «пустая» глава ≈ треть страницы (стр. ~300 слов) */
+var CH_EMPTY_MAX=5;   /* пустая глава: в теле меньше пяти слов, заголовок не в счёт
+                         (раньше порог 100 слов прятал готовые короткие главы) */
 function renderList(animate){
   var b=book();if(!b)return;
   var keepScroll=list.scrollTop;        /* пересборка строк сбрасывает скролл —
@@ -650,29 +666,33 @@ function renderList(animate){
      счётчик долетает фоновой порцией (… в углу). Глаз включён — нужны все
      счётчики сразу (без них нечем фильтровать), считаем как раньше. */
   var bg=!hide;
+  var numN=0;                          /* номер главы: служебные (Заметки, Памятка) не занимают номер */
   b.chapters.forEach(function(ch,i){
-    var isNotes=isNotesCh(ch);
+    var isNotes=isNotesCh(ch),isPk=isPamatka(ch);
+    if(!isNotes&&!isPk)numN++;
     var w=0,wcPend=false;
-    if(!isNotes&&!isPamatka(ch)){
+    if(!isNotes&&!isPk){
       if(!bg||ch.id===b.current||ch._wcSrc===ch.html&&typeof ch._wc==='number')w=chapterWords(ch);
       else{queueWc(ch);wcPend=true}
     }
     total+=w;
-    /* глаз в шапке: пустые/почти пустые главы прячутся из ленты; активная
-       глава и служебные (Памятка/Заметки) не прячутся никогда */
-    var empty=!isNotes&&!isPamatka(ch)&&w<CH_EMPTY_MAX;
-    if(empty)purgeN++;                     /* кандидат на «удалить все» (в т.ч. активная) */
-    if(hide&&empty&&ch.id!==b.current){hiddenN++;return}
+    /* глаз в шапке: пустые главы прячутся из ленты; активная глава и
+       служебные (Памятка/Заметки) не прячутся никогда. Пустая — та, у
+       которой в теле нет текста (заголовок не считается), а не «короче
+       трети страницы»: короткие готовые главы раньше исчезали зря */
+    var empty=hide&&ch.id!==b.current&&isBlankChapter(ch);
+    if(empty){purgeN++;hiddenN++;return}   /* скрытые и есть кандидаты на снос */
     var el=mk('div');
-    el.className='ch'+(ch.id===b.current?' active':'')+(animate?' boot':'')+(isNotes?' notes-ch':'');
+    el.className='ch'+(ch.id===b.current?' active':'')+(animate?' boot':'')+(isNotes?' notes-ch':'')+(isPk?' pam-ch':'');
     el.setAttribute('data-ch',ch.id);         /* адрес для копий-колец и поиска */
     if(animate)el.style.animationDelay=(i*35)+'ms';
     el.draggable=!isReadOnly();
     var nbIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px"><path d="M4 20l1-4L16.5 4.5a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L8 19l-4 1Z"/><path d="M14.5 6.5l3 3"/></svg>';
-    el.innerHTML='<button type="button" class="ch-open"><span class="num">'+(isNotes?nbIc:String(i+1).padStart(2,'0'))+'</span><span class="ttl"></span><span class="wc"></span></button>'+
+    var pkIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px"><path d="M12 6.2C10.5 4.9 8.6 4.3 6.5 4.3H4v13.4h2.5c2.1 0 4 .6 5.5 1.9 1.5-1.3 3.4-1.9 5.5-1.9H20V4.3h-2.5c-2.1 0-4 .6-5.5 1.9Z"/><path d="M12 6.2v13.4"/></svg>';
+    el.innerHTML='<button type="button" class="ch-open"><span class="num">'+(isNotes?nbIc:(isPk?pkIc:String(numN).padStart(2,'0')))+'</span><span class="ttl"></span><span class="wc"></span></button>'+
       (isNotes||isReadOnly()?'':'<button type="button" class="del" title="Удалить главу" aria-label="Удалить главу">×</button>');
     el.querySelector('.ttl').textContent=chapterTitle(ch);
-    el.querySelector('.wc').textContent=isNotes?'—':(wcPend?'…':fmt(w));
+    el.querySelector('.wc').textContent=(isNotes||isPk)?'—':(wcPend?'…':fmt(w));
     /* события строк — делегированием на #chlist: одна привязка вместо шести
        на каждую строку (на большой книге это сотни слушателей на каждый
        пересбор) — см. bindChList() */
@@ -717,12 +737,19 @@ function renderList(animate){
   list.scrollTop=keepScroll;            /* позиция восстановлена после пересборки */
   $('#chCount').textContent=(hide&&hiddenN)?(b.chapters.length-hiddenN)+' из '+b.chapters.length+' шт.':b.chapters.length+' шт.';
   var eye=$('#chHideEmpty');
-  if(eye){eye.classList.toggle('on',!!hide);eye.setAttribute('aria-pressed',hide?'true':'false')}
+  if(eye){
+    eye.classList.toggle('on',!!hide);
+    eye.setAttribute('aria-pressed',hide?'true':'false');
+    var eyeTxt=hide?'Показывать все главы':'Прятать пустые главы';
+    eye.title=eyeTxt;eye.setAttribute('data-ftip',eyeTxt);eye.setAttribute('aria-label',eyeTxt);
+  }
   var purge=$('#chPurgeEmpty');
-  if(purge){                               /* кнопка сноса — только пока глаз включён */
-    purge.classList.toggle('on',hide&&!isReadOnly());
+  if(purge){                               /* кнопка сноса — только когда есть что скрывать */
+    var canPurge=!!(hide&&purgeN&&!isReadOnly());
+    purge.classList.toggle('on',canPurge);
     purge.textContent='Удалить пустые ('+purgeN+')';
     purge.disabled=!purgeN;
+    purge.setAttribute('aria-hidden',canPurge?'false':'true');
   }
   $('#totalWords').textContent=fmt(total)+' '+plural(total,'слово','слова','слов');
   $('#totalRead').textContent=total?('≈ '+Math.ceil(total/180)+' мин'):'';
@@ -854,26 +881,41 @@ function railCenterActive(){
   else chlist.scrollTop=top;
 }
 
-/* эффект палок: в рейке выноска главы растёт, когда курсор проходит
-   рядом по вертикали (квадратичный спад в радиусе RADIUS) */
+/* эффект полосок: в свёрнутой рейке полоска главы удлиняется, когда курсор
+   проходит рядом по вертикали (квадратичный спад в радиусе RADIUS). Базовая
+   длина у всех одна, поэтому в покое полоски равны, а «дышит» только та,
+   что рядом с курсором.
+   Важно для плавности: сначала читаем все rect'ы подряд, потом пишем --bw.
+   Если читать и писать вперемешку (как было), каждый setProperty сбрасывает
+   стили и следующий getBoundingClientRect заставляет браузер пересчитывать
+   их заново — 13 рефлоу на кадр, и анимация проседала до 30 fps */
 (function(){
   var chlist=$('#chlist');if(!chlist)return;
-  var RADIUS=110,BOOST=22;
-  var raf=null;
+  var RADIUS=110,BOOST=14,BASE=12;
+  var raf=null,last=[];
   function isRail(){return document.body.classList.contains('side-hidden')&&!mqMobile.matches}
   function setBars(clientY){
     if(!isRail())return;
-    chlist.querySelectorAll('.ch').forEach(function(ch){
-      var num=ch.querySelector('.num');if(!num)return;
-      var r=num.getBoundingClientRect();
-      var cy=r.top+r.height/2;
-      var d=Math.abs(clientY-cy);
-      var t=Math.max(0,1-d/RADIUS);t=t*t;
-      var base=ch.classList.contains('active')?12:8;
-      num.style.setProperty('--bw',(base+t*BOOST)+'px');
-    });
+    var rows=chlist.querySelectorAll('.ch:not(.dupe)');
+    var n=rows.length,nums=new Array(n),centers=new Array(n);
+    for(var i=0;i<n;i++){
+      var num=rows[i].querySelector('.num');
+      nums[i]=num;
+      centers[i]=null;
+      if(num){var r=num.getBoundingClientRect();if(r.height)centers[i]=r.top+r.height/2}
+    }
+    for(var j=0;j<n;j++){
+      var el=nums[j];if(!el||centers[j]==null)continue;
+      var d=Math.abs(clientY-centers[j]);
+      var t=Math.max(0,1-d/RADIUS);t*=t;
+      var v=BASE+t*BOOST;
+      if(Math.abs(v-(last[j]||BASE))>0.2){el.style.setProperty('--bw',v.toFixed(1)+'px');last[j]=v}
+    }
   }
-  function reset(){chlist.querySelectorAll('.ch .num').forEach(function(n){n.style.removeProperty('--bw')})}
+  function reset(){
+    last=[];
+    chlist.querySelectorAll('.ch .num').forEach(function(n){n.style.removeProperty('--bw')});
+  }
   chlist.addEventListener('pointermove',function(e){
     if(!isRail())return;
     var y=e.clientY;
@@ -883,6 +925,8 @@ function railCenterActive(){
   chlist.addEventListener('pointerleave',reset);
   var ob=new MutationObserver(function(){if(!isRail())reset()});
   ob.observe(document.body,{attributes:true,class:'class'});
+  /* главы добавили/удалили — индексы в last сместились, сбрасываем кэш */
+  new MutationObserver(function(){last=[]}).observe(chlist,{childList:true});
 })();
 
 /* «колесо»: в рейке прокрутка списка глав — инерционная: шаг по deltaY
@@ -1164,22 +1208,21 @@ $('#chHideEmpty').addEventListener('click',function(){
   b.updated=Date.now();                    /* настройка книги уезжает на сервер (H5) */
   persist();renderList(false);
 });
-/* «удалить пустые» — появляется только при включённом глазе: сносит те же
-   главы, что он прячет (пустые/почти пустые, кроме Памятки/Заметок) */
+/* «удалить пустые» — появляется только при включённом глазе: сносит ровно
+   те главы, которые он сейчас прячет (пустые, кроме активной и служебных) */
 $('#chPurgeEmpty').addEventListener('click',function(){
   if(isReadOnly())return;
   var b=book();if(!b)return;
   var del=b.chapters.filter(function(ch){
-    return !isNotesCh(ch)&&!isPamatka(ch)&&chapterWords(ch)<CH_EMPTY_MAX;
+    return ch.id!==b.current&&isBlankChapter(ch);
   });
   if(!del.length)return;
-  if(del.length>=visibleChapters(b).length){toast('Нельзя удалить все главы — не останется ни одной');return}
+  if(visibleChapters(b).length-del.length<1){toast('Нельзя удалить все главы — не останется ни одной');return}
   uiConfirm('Удалить пустые главы?','Будет удалено глав: '+del.length+'. Это необратимо.',true).then(function(ok){
     if(!ok)return;
     var ids={};del.forEach(function(ch){ids[ch.id]=1});
     b.chapters=b.chapters.filter(function(x){return !ids[x.id]});
     b.updated=Date.now();                  /* H5: без бампа правка не уезжает на сервер */
-    if(ids[b.current])openChapter(b.chapters[0].id,true);
     persist();invalidateCo();renderList(true);updateStats();
   });
 });
@@ -1215,6 +1258,7 @@ function openBookOverview(id){
   bookView.scrollTop=0;viewIn(bookView);
   renderBookView();persist();
   renderMarksRail();
+  navPush('book',id);
 }
 /* пилюли над сеткой глав: счёт глав — сразу, слова/минуты — когда книга
    посчитана, число заметок — фоновой порцией (сбор заметок разбирает все
@@ -1392,72 +1436,164 @@ function enterEditor(chId){
   setTimeout(positionEdRz,60);
   if(isReadOnly()){editor.contentEditable='false';saveTxt.textContent='Только чтение';hideSynbar();selbar.classList.remove('on')}
   else if(isReader())showReaderUi();else editor.focus();
+  navPush('editor',state.activeBookId,b.current);
 }
-$('#bvBack').addEventListener('click',function(){
-  if(typeof closeForeignBook==='function')closeForeignBook();
-  bookView.hidden=true;library.hidden=false;library.scrollTop=0;viewIn(library);renderLibrary();
-  renderMarksRail();
-});
+$('#bvBack').addEventListener('click',toLibrary);
 $('#bvOpen').addEventListener('click',function(){enterEditor(null)});
 
-/* первая живая строка книги — для обложки: первый абзац первой видимой
-   главы; «Памятка» и глава «Заметки» пропускаются */
-function bookExcerpt(b){
-  var chs=visibleChapters(b);
-  for(var i=0;i<chs.length;i++){
-    var p=tmp(chs[i].html).querySelector('p');
-    var t=p?p.textContent.replace(/\s+/g,' ').trim():'';
-    if(t)return t;
-  }
-  return '';
+/* ===== графика карточек полки: готовые файлы из dist/img, ровно те что в макете ===== */
+/* четыре книги стопки: синяя (самая крупная, сзади) → зелёная → коричневая → красная */
+var NC_STACK=[
+  ['ns1','img/book-blue.svg'],
+  ['ns2','img/book-green.svg'],
+  ['ns3','img/book-brown.svg'],
+  ['ns4','img/book-red.svg']
+];
+function iconImg(src){return '<img src="'+src+'" alt="" aria-hidden="true">'}
+function heartImg(){return iconImg('img/like.svg')}
+function likeImg(on){return iconImg(on?'img/like-on.svg':'img/like.svg')}
+function txImg(){return iconImg('img/icon-text.svg')}
+function auImg(){return iconImg('img/icon-audio.svg')}
+function stackHtml(){
+  var out='';
+  for(var i=0;i<NC_STACK.length;i++)out+='<img class="'+NC_STACK[i][0]+'" src="'+NC_STACK[i][1]+'" alt="" aria-hidden="true">';
+  return out;
 }
+
+/* обложка-картинка: файл уменьшается до 480px и кладётся в книгу dataURL'ом */
+var pendingCover='';
+function chooseCoverImage(cb){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.style.display='none';
+  inp.addEventListener('change',function(){
+    var f=inp.files&&inp.files[0];
+    if(inp.parentNode)inp.parentNode.removeChild(inp);
+    if(!f)return;
+    var url=URL.createObjectURL(f);
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var max=480;
+        var sc=Math.min(1,max/Math.max(img.width,img.height)||1);
+        var cw=Math.max(1,Math.round(img.width*sc)),ch=Math.max(1,Math.round(img.height*sc));
+        var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+        cv.getContext('2d').drawImage(img,0,0,cw,ch);
+        var out='';
+        try{out=cv.toDataURL('image/webp',0.78)}catch(e){out=''}
+        if(!out||out.indexOf('data:image/webp')!==0)out=cv.toDataURL('image/jpeg',0.8);
+        URL.revokeObjectURL(url);
+        cb(out);
+      }catch(e){URL.revokeObjectURL(url);toast('Не удалось прочитать изображение')}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);toast('Не удалось прочитать изображение')};
+    img.src=url;
+  });
+  document.body.appendChild(inp);
+  inp.click();
+}
+function pickCover(b){
+  chooseCoverImage(function(out){
+    if(!out)return;
+    b.cover=out;b.updated=Date.now();persist();renderLibrary();
+    toast('Обложка добавлена');
+  });
+}
+
 function renderLibrary(){
   shelf.innerHTML='';
   var sorted=state.books.slice().sort(function(a,b){return (b.updated||0)-(a.updated||0)});
   var total=0;
   sorted.forEach(function(b,i){
     var w=bookWordsCached(b),pendW=(w==null);
-    if(pendW){w=0;queueBookWc(b);queueCoverExc(b)}   /* слова и цитата — порциями в фоне */
+    if(pendW){w=0;queueBookWc(b)}   /* объём книги — порциями в фоне */
     total+=w;
     var el=mk('div');
     el.className='cover boot';el.setAttribute('role','button');el.tabIndex=0;
     el.setAttribute('data-b',b.id);         /* адрес обложки для фоновой дозаписи */
     el.style.setProperty('--c',b.color||COLORS[0]);
     el.style.animationDelay=(Math.min(i,7)*50)+'ms';
+    var hasImg=(typeof b.cover==='string'&&b.cover.indexOf('data:image/')===0);
+    if(hasImg)el.classList.add('has-img');
     el.innerHTML=
-      '<span class="cv-top"><span class="cv-dia"></span><span class="cv-vis" hidden></span><span class="cv-words"></span><span class="cv-tools">'+
-      '<button class="cv-ren" title="Переименовать" data-ftip="Переименовать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg></button>'+
-      '<button class="cv-del" title="Удалить" data-ftip="Удалить книгу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></span>'+
-      '<span class="cv-title"></span>'+
-      '<span class="cv-author"></span>'+
-      '<span class="cv-rule"></span>'+
-      '<span class="cv-exc"></span>'+
-      '<span class="cv-time"></span>';
-    el.querySelector('.cv-title').textContent=b.title||'Без названия';
-    var excEl=el.querySelector('.cv-exc');
-    if(pendW)excEl.hidden=true;
-    else{var exc=bookExcerpt(b);if(exc)excEl.textContent=exc;else excEl.hidden=true}
+      (hasImg?'':'<span class="cv-bk" aria-hidden="true"></span>')+
+      '<span class="cv-top">'+
+        '<span class="cv-chip cv-age" role="button" tabindex="0" title="Возрастной рейтинг"></span>'+
+        '<span class="cv-chip cv-like" role="button" tabindex="0" title="В избранное"></span>'+
+        '<span class="cv-vis"></span>'+
+        '<span class="cv-tools">'+
+        '<button class="cv-cov" type="button" title="Обложка" data-ftip="Обложка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>'+
+        '<button class="cv-ren" type="button" title="Переименовать" data-ftip="Переименовать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg></button>'+
+        '<button class="cv-del" type="button" title="Удалить" data-ftip="Удалить книгу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>'+
+      '</span>'+
+      (hasImg?'':'<span class="cv-title">'+
+        '<i class="cv-mark" aria-hidden="true"></i>'+
+        '<b class="cv-auth"></b>'+
+        '<i class="cv-rule" aria-hidden="true"></i>'+
+        '<span class="cv-name"></span>'+
+      '</span>')+
+      '<span class="cv-foot">'+
+        '<span class="cv-n"></span>'+
+        '<span class="cv-ic i-tx" aria-hidden="true">'+txImg()+'</span>'+
+        '<span class="cv-ic i-au" aria-hidden="true">'+auImg()+'</span>'+
+        (hasImg?'<span class="cv-title"></span>':'<span class="cv-ftitle" aria-hidden="true"></span>')+
+        '<span class="cv-author"></span>'+
+        '<button class="cv-cover" type="button">'+(hasImg?'Заменить обложку':'Добавить обложку')+'</button>'+
+      '</span>'+
+      (hasImg?'<img class="cv-img" alt="" src="'+b.cover+'">':'');
+    var titleText=b.title||'Без названия';
+    if(hasImg){
+      el.querySelector('.cv-title').textContent=titleText;
+    }else{
+      el.querySelector('.cv-name').textContent=titleText;
+      el.querySelector('.cv-ftitle').textContent=titleText;
+    }
     var author=(typeof b.author==='string'&&b.author.trim())?b.author.trim():((currentUser&&(currentUser.name||currentUser.login))||'');
     var av=el.querySelector('.cv-author');
     av.textContent=author;
     av.hidden=!author;
+    var authEl=el.querySelector('.cv-auth');
+    if(authEl){authEl.textContent=author;authEl.hidden=!author}
+    /* видимость — всегда, как в макете: публичная, по ссылке, закрытая */
     var vis=el.querySelector('.cv-vis');
-    var visLabel=(b.visibility==='public')?'публичная':(b.visibility==='unlisted'?'по ссылке':'');
-    if(visLabel){vis.hidden=false;vis.textContent=visLabel;vis.setAttribute('data-v',b.visibility)}
-    var visList=visibleChapters(b);
-    var visN=visList.length;
-    var curIdx=0;
-    for(var vi=0;vi<visList.length;vi++){if(visList[vi].id===b.current){curIdx=vi+1;break}}
-    /* объём книги — в правый верхний угол обложки (при наведении его
-       сменяют инструменты; см. .cv-words/.cv-tools в 02-library.css) */
-    el.querySelector('.cv-words').textContent=(pendW?'…':fmt(w))+' '+plural(w,'слово','слова','слов');
-    var timeTxt=b.updated?('изменено '+timeAgo(b.updated)):'';
-    var prog=(curIdx>1&&visN>1)?('гл. '+curIdx+' из '+visN):'';
-    /* нижняя строка: сколько глав, где остановка, когда писали */
-    var foot='<span>'+visN+' '+plural(visN,'глава','главы','глав')+'</span>';
-    if(prog)foot+='<span class="cv-dot"></span><span>'+prog+'</span>';
-    if(timeTxt)foot+='<span class="cv-dot"></span><span>'+esc(timeTxt)+'</span>';
-    el.querySelector('.cv-time').innerHTML=foot;
+    var v=(b.visibility==='public'||b.visibility==='unlisted')?b.visibility:'private';
+    vis.textContent=(v==='public')?'Публичная':(v==='unlisted')?'По ссылке':'Закрытая';
+    vis.setAttribute('data-v',v);
+    var visN=visibleChapters(b).length;
+    el.querySelector('.cv-n').textContent=visN+' '+plural(visN,'глава','главы','глав');
+    /* возрастной рейтинг — компактный чип как в макете, клик листает 12/16/18/0/6 */
+    var AGE_STEPS=[12,16,18,0,6];
+    var ageEl=el.querySelector('.cv-age');
+    var age=(typeof b.age==='number'&&AGE_STEPS.indexOf(b.age)>=0)?b.age:12;
+    ageEl.textContent=age+' +';
+    ageEl.addEventListener('click',function(e){
+      e.stopPropagation();
+      var cur=(typeof b.age==='number'&&AGE_STEPS.indexOf(b.age)>=0)?b.age:12;
+      b.age=AGE_STEPS[(AGE_STEPS.indexOf(cur)+1)%AGE_STEPS.length];
+      b.updated=Date.now();persist();
+      ageEl.textContent=b.age+' +';
+    });
+    ageEl.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();ageEl.click()}
+    });
+    /* сердце: избранное, размер строго как у возрастного чипа */
+    var likeEl=el.querySelector('.cv-like');
+    likeEl.innerHTML=likeImg(b.liked!==false);
+    likeEl.addEventListener('click',function(e){
+      e.stopPropagation();
+      b.liked=!(b.liked!==false);b.updated=Date.now();persist();
+      likeEl.innerHTML=likeImg(b.liked!==false);
+    });
+    likeEl.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();likeEl.click()}
+    });
+    el.querySelector('.cv-cover').addEventListener('click',function(e){
+      e.stopPropagation();
+      pickCover(b);
+    });
+    el.querySelector('.cv-cov').addEventListener('click',function(e){
+      e.stopPropagation();
+      pickCover(b);
+    });
     el.addEventListener('click',function(){openBookOverview(b.id)});
     el.addEventListener('keydown',function(e){if(e.key==='Enter')openBookOverview(b.id)});
     el.querySelector('.cv-ren').addEventListener('click',function(e){
@@ -1481,13 +1617,30 @@ function renderLibrary(){
     });
     shelf.appendChild(el);
   });
-  var nc=mk('button');
+  /* карточка «новая книга»: стопка из четырёх книг макета и кнопки */
+  var nc=mk('div');
   nc.className='cover new boot';
   nc.style.animationDelay=(sorted.length*50)+'ms';
-  nc.innerHTML='<span class="nc-dia"></span><span class="nc-t">Новая книга</span><span class="nc-h">начать рукопись</span>';
-  nc.addEventListener('click',createBook);
+  nc.innerHTML=
+    '<span class="nc-stack">'+stackHtml()+'</span>'+
+    '<button type="button" class="nc-b nc-cv">Добавить обложку</button>'+
+    '<span class="nc-chips" aria-hidden="true">'+
+      '<span class="cv-chip nc-mini"><span class="i-tx">'+txImg()+'</span><span class="i-au">'+auImg()+'</span></span>'+
+      '<span class="cv-chip nc-age">16+</span>'+
+      '<span class="cv-chip cv-like">'+heartImg()+'</span>'+
+    '</span>'+
+    '<button type="button" class="nc-b nc-new">Новая книга</button>';
+  nc.querySelector('.nc-new').addEventListener('click',createBook);
+  nc.querySelector('.nc-cv').addEventListener('click',function(){
+    chooseCoverImage(function(out){
+      if(!out)return;
+      pendingCover=out;
+      nc.querySelector('.nc-cv').textContent='Обложка выбрана';
+      toast('Обложка применится к новой книге');
+    });
+  });
   shelf.appendChild(nc);
-  /* 24-import.js: карточка «Импорт книги» рядом с «Новая книга» */
+  /* 24-import.js: кнопка «Импорт книги» вставляется в эту же карточку */
   if(typeof impShelfCard==='function')impShelfCard(shelf,(sorted.length+1)*50);
   $('#libStats').innerHTML=libStatsHtml(state.books.length,total);
 
@@ -1499,15 +1652,80 @@ function createBook(){
   var b={
     id:uid(),title:'Без названия',
     color:COLORS[state.books.length%COLORS.length],
+    age:12,
+    cover:pendingCover||'',
     updated:Date.now(),
     chapters:[first,{id:uid(),html:pamatkaHtml(),pos:0,marks:[]},{id:uid(),kind:'notes',html:notesChapterHtml(),pos:0,marks:[]}],
     current:first.id,customTypes:[],wiki:[]
   };
+  pendingCover='';
   state.books.push(b);state.activeBookId=b.id;persist();invalidateCo();
   enterEditor(first.id);
   $('#bookTitle').focus();$('#bookTitle').select();
 }
 function viewIn(el){el.classList.remove('view-in');void el.offsetWidth;el.classList.add('view-in')}
+/* ===== история видов =====
+   Каждый переход полка - обзор - редактор кладёт запись с описанием
+   вида. popstate возвращает ровно тот вид, поэтому стрелки браузера
+   работают в обе стороны, а не только для ссылок #/read/. */
+var navLock=0;
+function navView(){
+  if(typeof workspace!=='undefined'&&workspace&&!workspace.hidden){
+    var ch=typeof currentCh==='function'?currentCh():null;
+    return {view:'editor',bookId:(state&&state.activeBookId)||null,chapterId:(ch&&ch.id)||null};
+  }
+  if(bookView&&!bookView.hidden){
+    if(typeof foreignDoc!=='undefined'&&foreignDoc)return {view:'read',bookId:foreignDoc.id||null};
+    return {view:'book',bookId:(state&&state.activeBookId)||null};
+  }
+  return {view:'library'};
+}
+function navSame(a,b){
+  if(!a||!b||a.view!==b.view)return false;
+  return ((a.bookId||'')+'|'+(a.chapterId||''))===((b.bookId||'')+'|'+(b.chapterId||''));
+}
+function navPush(view,bookId,chapterId,url,token){
+  if(navLock)return;
+  try{
+    var st={cv:{view:view,bookId:bookId||null,chapterId:chapterId||null,token:token||null}};
+    var cur=history.state&&history.state.cv;
+    var u=url||(location.pathname+location.search);
+    if(navSame(cur,st.cv))history.replaceState(st,'',u);
+    else history.pushState(st,'',u);
+  }catch(e){}
+}
+function navInit(){
+  try{
+    if(!history.state||!history.state.cv)history.replaceState({cv:navView()},'',location.pathname+location.search);
+  }catch(e){}
+}
+function navRestore(st){
+  var v=(st&&st.cv)||{view:'library'};
+  var id=v.bookId||null;
+  navLock++;
+  var unlock=function(){navLock--};
+  try{
+    if(v.view==='book'&&id){
+      if(!state.books.some(function(b){return b.id===id})){toLibrary();unlock();return}
+      openBookOverview(id);unlock();return;
+    }
+    if(v.view==='editor'&&id){
+      if(!state.books.some(function(b){return b.id===id})){toLibrary();unlock();return}
+      openBookOverview(id);
+      enterEditor(v.chapterId||null);
+      unlock();return;
+    }
+    if(v.view==='read'&&id&&typeof openSharedBook==='function'){
+      openSharedBook(id,v.token||null).then(function(ok){
+        if(!ok)toLibrary();
+        unlock();
+      },function(){toLibrary();unlock()});
+      return;
+    }
+    toLibrary();unlock();
+  }catch(e){unlock();toLibrary()}
+}
+window.addEventListener('popstate',function(e){navRestore(e.state)});
 function toLibrary(){
   if(typeof closeForeignBook==='function')closeForeignBook();
   commitNow();
@@ -1519,6 +1737,7 @@ function toLibrary(){
   library.scrollTop=0;viewIn(library);
   renderLibrary();
   renderMarksRail();
+  navPush('library');
 }
 $('#btnShelf').addEventListener('click',toLibrary);
 
@@ -1800,7 +2019,7 @@ document.addEventListener('keydown',function(e){
     if(searchOpen){hideSearchResults();return}
     if(document.activeElement===$('#spInput')){clearSearch();$('#spInput').blur();return}
     if($('#wikiPanel').classList.contains('on')){toggleWikiPanel(false);return}
-    if(!bookView.hidden){if(typeof closeForeignBook==='function')closeForeignBook();bookView.hidden=true;library.hidden=false;viewIn(library);renderLibrary();renderMarksRail();return}
+    if(!bookView.hidden){toLibrary();return}
     if(menuOpen){closeMenu();return}
     if(document.body.classList.contains('zen'))toggleZen();
   }

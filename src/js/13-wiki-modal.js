@@ -61,37 +61,9 @@ function openWikiView(id){
   $('#wvTimeline').innerHTML='<div class="lbl" style="text-align:center;margin-bottom:4px">Где встречается</div>'+
     timelineHtml(st.appear,st.total)+
     '<div class="hc-count" style="text-align:center">'+(st.totalMatches?st.totalMatches+' '+plural(st.totalMatches,'упоминание','упоминания','упоминаний'):'пока не встречается в тексте')+'</div>';
-  var relBox=$('#wvRel');
-  var rels=relationsOf(en.id).slice(0,14);
-  if(rels.length){
-    /* связи-пилюли плавают побокам у краёв модалки (просьба: «перенеси
-       связи, чтобы они плавали побокам, как в тг подарки»; затем «более
-       рандомно»): порядок перемешан, борт и вертикаль — рандомные
-       (слот + джиттер, без наложений), у каждой пилюли свой дрейф по
-       обеим осям, длительность и фаза */
-    function rr(a,b){return a+Math.random()*(b-a)}
-    rels=rels.slice().sort(function(){return Math.random()-0.5});
-    var nL=Math.ceil(rels.length/2),nR=rels.length-nL,kl=0,kr=0;
-    relBox.innerHTML='<div class="wv-cols2">'+rels.map(function(r,i){
-      var lft=(i%2===0),cnt=lft?nL:nR,k=lft?kl++:kr++;
-      var slot=78/Math.max(cnt,1),top=6+k*slot+rr(0,slot*0.5);
-      var st=(lft?'left:':'right:')+rr(8,40).toFixed(0)+'px;top:'+top.toFixed(1)+'%;'+
-        '--fx1:'+rr(-7,7).toFixed(1)+'px;--fy1:'+rr(-11,-4).toFixed(1)+'px;'+
-        '--fx2:'+rr(-7,7).toFixed(1)+'px;--fy2:'+rr(4,11).toFixed(1)+'px;'+
-        'animation-duration:'+rr(3.2,6.6).toFixed(2)+'s;'+
-        'animation-delay:-'+rr(0,6).toFixed(2)+'s;';
-      return '<button class="wv-rel" data-side="'+(lft?'l':'r')+'" style="'+st+'" data-id="'+escAttr(r.en.id)+'"><span class="wv-rel-d" style="background:'+wikiTypeColor(r.en.type)+'"></span>'+esc(r.en.name)+' <b>'+fmt(r.w)+'</b></button>';
-    }).join('')+'</div>';
-    relBox.querySelectorAll('.wv-rel').forEach(function(btn){
-      btn.addEventListener('click',function(){
-        var nid=btn.getAttribute('data-id');
-        closeWikiView();
-        setTimeout(function(){openWikiView(nid)},200);
-      });
-    });
-  }else{
-    relBox.innerHTML='';
-  }
+  /* «связи-пилюли» у краёв модалки больше не строим: на узком окне они
+     наезжали на карточки глав и мешали читать. Связи остаются в карте
+     книги и в списке энциклопедии */
   var box=$('#wvQuotes'),hint=$('#wvHint');
   box.innerHTML='';box.classList.remove('cols');hint.textContent='';
   if(ctx.length){
@@ -143,19 +115,7 @@ function openWikiView(id){
      колеса, иначе остаётся позиция предыдущей статьи */
   swCancel(inner);
   inner.scrollTop=0;
-  requestAnimationFrame(fitWvRel);
 }
-/* слой связей — на всю высоту прокручиваемой страницы модалки (пилюли
-   распределены по всей статье, а не по первому экрану); на узком экране
-   (#wvRel статичный) высота сбрасывается в auto */
-function fitWvRel(){
-  var rb=$('#wvRel'),inner=rb&&rb.parentNode;
-  if(!rb||!inner)return;
-  rb.style.height=(getComputedStyle(rb).position==='absolute')?(inner.scrollHeight+'px'):'';
-}
-window.addEventListener('resize',function(){
-  if($('#wikiViewModal').classList.contains('on'))fitWvRel();
-});
 function closeWikiView(){
   var inner=document.querySelector('.wv-inner');
   if(inner)swCancel(inner);          /* закрыли — анимация колеса не должна доезжать */

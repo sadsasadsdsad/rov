@@ -160,7 +160,39 @@ function initState(){
     dedupeChapters(b,false);
   });
   state.books.forEach(refreshPamatka);
+  /* полка не должна показывать одну книгу дважды. Две причины, обе чинятся
+     здесь, до первого рендера:
+     — один и тот же id попал в список дважды (старые записи/битый merge);
+     — одну рукопись сохранили двумя строками с разными id (копия on-line
+       и копия с другого устройства) — такие склеивает mergeCopyBooks,
+       но раньше он запускался только при удачной сверке с сервером, и в
+       локальном режиме дубли оставались навсегда. */
+  dedupeBookIds(state);
+  if(typeof mergeCopyBooks==='function'){
+    var remap=mergeCopyBooks({});
+    if(remap&&state.activeBookId&&remap[state.activeBookId])state.activeBookId=remap[state.activeBookId];
+  }
   persist();
+}
+
+/* одна запись на id: если id повторился, оставляем более свежую версию
+   (при равном updated — первую, чтобы порядок карточек не скакал) */
+function dedupeBookIds(st){
+  if(!st||!Array.isArray(st.books))return 0;
+  var seen={},out=[],removed=0;
+  st.books.forEach(function(b){
+    if(!b||!b.id){out.push(b);return}
+    var prev=seen[b.id];
+    if(!prev){seen[b.id]=b;out.push(b);return}
+    removed++;
+    if((b.updated||0)>(prev.updated||0)){
+      var at=out.indexOf(prev);
+      if(at>=0)out[at]=b;
+      seen[b.id]=b;
+    }
+  });
+  st.books=out;
+  return removed;
 }
 
 function migrateHeroes(st){
@@ -190,34 +222,44 @@ function ensureMarksOnChapters(st){
 
 function normalizeState(s){
   if(!s||!Array.isArray(s.books))return null;
+  var books=s.books.map(function(b){
+    return {
+      id:(typeof b.id==='string'&&b.id)?b.id:uid(),
+      title:(typeof b.title==='string')?b.title:'Без названия',
+      author:(typeof b.author==='string')?b.author:'',
+      visibility:(b.visibility==='unlisted'||b.visibility==='public')?b.visibility:'private',
+      share_token:(typeof b.share_token==='string')?b.share_token:'',
+      color:(typeof b.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(b.color))?b.color:COLORS[0],
+      age:(b.age===0||b.age===6||b.age===12||b.age===16||b.age===18)?b.age:12,
+      liked:(b.liked===false)?false:true,
+      cover:(typeof b.cover==='string'&&b.cover.indexOf('data:image/')===0)?b.cover:'',
+      hideEmpty:!!b.hideEmpty,
+      updated:(typeof b.updated==='number')?b.updated:Date.now(),
+      current:(typeof b.current==='string')?b.current:null,
+      customTypes:Array.isArray(b.customTypes)?b.customTypes.filter(function(t){return t&&t.k&&t.s}):[],
+      wiki:Array.isArray(b.wiki)?b.wiki.map(function(w){
+        return {id:(w&&w.id)?w.id:uid(),type:(w&&typeof w.type==='string')?w.type:'other',name:(w&&typeof w.name==='string')?w.name:'',desc:(w&&typeof w.desc==='string')?w.desc:'',aliases:Array.isArray(w&&w.aliases)?w.aliases.filter(Boolean):[]};
+      }).filter(function(w){return w.name}):[],
+      chapters:Array.isArray(b.chapters)?b.chapters.map(function(c){
+        var marks=Array.isArray(c&&c.marks)?c.marks.map(function(m){
+          return {id:(m&&m.id)?m.id:uid(),label:(m&&typeof m.label==='string')?m.label:'',pos:(m&&typeof m.pos==='number')?m.pos:0,snippet:(m&&typeof m.snippet==='string')?m.snippet:''};
+        }).filter(function(m){return m.label}):[];
+        return {id:(c&&typeof c.id==='string')?c.id:uid(),html:(c&&typeof c.html==='string')?c.html:'',pos:(c&&typeof c.pos==='number')?c.pos:0,marks:marks,kind:(c&&typeof c.kind==='string')?c.kind:''};
+      }):[]
+    };
+  });
+  /* полка не должна быть одноцветной: если все книги одного цвета — раздаём палитру */
+  var seen={};books.forEach(function(b){seen[b.color]=1});
+  if(books.length>1&&Object.keys(seen).length===1){
+    books.forEach(function(b,i){b.color=COLORS[i%COLORS.length]});
+  }
   return {
     v:2,theme:(s.theme==='dark'||s.theme==='sepia')?s.theme:'light',zen:false,spell:false,
     activeBookId:null,heroes:Array.isArray(s.heroes)?s.heroes:[],
     ui:(s.ui&&typeof s.ui==='object')?s.ui:{},
     stats:(s.stats&&typeof s.stats==='object')?s.stats:{},
     myWiki:(s.myWiki&&typeof s.myWiki==='object')?s.myWiki:{},
-    books:s.books.map(function(b){
-      return {
-        id:(typeof b.id==='string'&&b.id)?b.id:uid(),
-        title:(typeof b.title==='string')?b.title:'Без названия',
-        author:(typeof b.author==='string')?b.author:'',
-        visibility:(b.visibility==='unlisted'||b.visibility==='public')?b.visibility:'private',
-        share_token:(typeof b.share_token==='string')?b.share_token:'',
-        color:(COLORS.indexOf(b.color)>=0)?b.color:COLORS[0],
-        updated:(typeof b.updated==='number')?b.updated:Date.now(),
-        current:(typeof b.current==='string')?b.current:null,
-        customTypes:Array.isArray(b.customTypes)?b.customTypes.filter(function(t){return t&&t.k&&t.s}):[],
-        wiki:Array.isArray(b.wiki)?b.wiki.map(function(w){
-          return {id:(w&&w.id)?w.id:uid(),type:(w&&typeof w.type==='string')?w.type:'other',name:(w&&typeof w.name==='string')?w.name:'',desc:(w&&typeof w.desc==='string')?w.desc:'',aliases:Array.isArray(w&&w.aliases)?w.aliases.filter(Boolean):[]};
-        }).filter(function(w){return w.name}):[],
-        chapters:Array.isArray(b.chapters)?b.chapters.map(function(c){
-          var marks=Array.isArray(c&&c.marks)?c.marks.map(function(m){
-            return {id:(m&&m.id)?m.id:uid(),label:(m&&typeof m.label==='string')?m.label:'',pos:(m&&typeof m.pos==='number')?m.pos:0,snippet:(m&&typeof m.snippet==='string')?m.snippet:''};
-          }).filter(function(m){return m.label}):[];
-          return {id:(c&&typeof c.id==='string')?c.id:uid(),html:(c&&typeof c.html==='string')?c.html:'',pos:(c&&typeof c.pos==='number')?c.pos:0,marks:marks,kind:(c&&typeof c.kind==='string')?c.kind:''};
-        }):[]
-      };
-    })
+    books:books
   };
 }
 
@@ -267,6 +309,22 @@ function chapterWords(ch){
   var w=countWords(chText(ch));           /* текст из строки — документ не разбираем */
   chCachePut(ch,'_wc',w);chCachePut(ch,'_wcSrc',ch.html);
   return w;
+}
+/* слова ТЕЛА главы, без заголовка h1: «Глава 1 / Главная мысль» — заглушка,
+   а глава на двадцать слов — уже написанный текст. Заголовок в счёт не
+   идёт, иначе пустая глава с названием выглядела бы полной. */
+function chapterBodyWords(ch){
+  if(ch._bwSrc===ch.html&&typeof ch._bw==='number')return ch._bw;
+  var html=String(ch.html==null?'':ch.html).replace(/<h1[^>]*>[\s\S]*?<\/h1>/i,'');
+  var w=countWords(htmlText(html));
+  chCachePut(ch,'_bw',w);chCachePut(ch,'_bwSrc',ch.html);
+  return w;
+}
+/* «пустая глава» для глаза в шапке и кнопки сноса: служебные (Памятка и
+   Заметки) пустыми не считаются никогда, у обычной в теле меньше
+   CH_EMPTY_MAX слов (см. 15-editor.js) */
+function isBlankChapter(ch){
+  return !isNotesCh(ch)&&!isPamatka(ch)&&chapterBodyWords(ch)<CH_EMPTY_MAX;
 }
 /* Раунд I: тот же счёт слов, но текст главы не удерживается — для
    фонового заполнения счётчиков (списку/полке/превью нужны числа,

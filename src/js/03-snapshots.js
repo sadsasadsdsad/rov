@@ -197,7 +197,9 @@ function restoreFromSnapshot(key){
         author:(typeof b.author==='string')?b.author:'',
         visibility:(b.visibility==='unlisted'||b.visibility==='public')?b.visibility:'private',
         share_token:(typeof b.share_token==='string')?b.share_token:'',
-        color:(COLORS.indexOf(b.color)>=0)?b.color:COLORS[0],
+        color:(typeof b.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(b.color))?b.color:COLORS[0],
+        age:(b.age===0||b.age===6||b.age===12||b.age===16||b.age===18)?b.age:12,
+        liked:(b.liked===false)?false:true,
         /* откат должен победить свежую серверную версию (H8) — бампаем updated */
         updated:Date.now(),current:b.current||null,
         customTypes:Array.isArray(b.customTypes)?b.customTypes:[],

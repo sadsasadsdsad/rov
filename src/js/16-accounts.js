@@ -325,8 +325,12 @@ function renderAccButtons(){
     if(!currentUser)return;
     var label=currentUser.name||currentUser.login;
     if(nm)nm.textContent=label;
-    if(av)av.textContent=initials(label);
+    /* инициалы — декорация: рисуем их через CSS (attr), чтобы в тексте
+       кнопки осталось только имя, а в дереве доступности — ничего (иначе
+       axe ругается на label-content-name-mismatch: «АН» + «Анна») */
+    if(av){av.textContent='';av.setAttribute('data-i',initials(label));av.setAttribute('aria-hidden','true');}
     b.title=label+' · @'+currentUser.login;
+    b.setAttribute('aria-label',label+' — настройки и профиль');
   });
 }
 function closeAccMenu(){

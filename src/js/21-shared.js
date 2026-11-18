@@ -174,6 +174,10 @@ function openForeignBook(b,meta){
   renderBookView();
   renderMarksRail();
   updateRoChrome();
+  if(b.id&&typeof navPush==='function'){
+    var url='#/read/'+b.id+(b.share_token?'/'+b.share_token:'');
+    navPush('read',b.id,null,url,b.share_token||'');
+  }
   return true;
 }
 
@@ -206,7 +210,7 @@ function closeForeignBook(){
     try{ if(typeof editor!=='undefined'&&editor)editor.innerHTML='<p></p>' }catch(e2){}
   }
   if((location.hash||'').indexOf('#/read/')===0){
-    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+    try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){location.hash=''}
   }
 }
 
@@ -476,6 +480,8 @@ function routeReadHash(){
 }
 
 window.addEventListener('hashchange',function(){
+  /* переход по истории уже разобран в popstate — не открываем книгу дважды */
+  if(typeof navLock!=='undefined'&&navLock)return;
   var h=location.hash||'';
   if(h.indexOf('#/read/')===0){routeReadHash();return}
   if(foreignDoc){

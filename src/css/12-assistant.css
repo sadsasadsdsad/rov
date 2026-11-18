@@ -334,7 +334,13 @@ details.ai-think[open] summary::after{content:'▾'}
 .ai-res-foot .sp{flex:1}
 .ai-res-note{font-family:var(--f-ui);font-size:10px;color:var(--ink3)}
 /* ── Кнопки ИИ в панели выделения (#selbar) ────────────────────────── */
-.sb-ai{display:flex;gap:2px;margin-left:5px;padding-left:5px;border-left:1px solid var(--line2)}
+/* панель — одна строка: форматирование слева, ИИ справа; разделитель
+   стоит между группами, с отступами сверху и снизу, а не уходит в край */
+/* вертикальные отступы живут на группах, а не на самой панели — тогда
+   разделитель тянется на всю высоту, от верхней кромки до нижней */
+#selbar{display:flex;align-items:stretch;padding:0 5px}
+#selbar .sb-row{display:flex;align-items:center;gap:1px;padding:5px 0}
+.sb-ai{display:flex;align-items:center;align-self:stretch;gap:1px;margin:0 0 0 5px;padding:0 0 0 6px;border-left:1px solid var(--line2)}
 .sb-ai button{
   min-width:34px;height:28px;padding:0 7px;border-radius:var(--r-md);
   font-family:var(--f-ui);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
@@ -343,4 +349,4 @@ details.ai-think[open] summary::after{content:'▾'}
 .sb-ai button:hover{background:var(--sel);color:var(--accent)}
 .sb-ai button.busy{color:var(--accent);opacity:.6;pointer-events:none}
 #selbar{max-width:calc(100vw - 20px)}
-@media (max-width:880px){.sb-ai button{padding:0 5px;font-size:9px}}
+@media (max-width:880px){#selbar .sb-row,#selbar .sb-ai{gap:0}.sb-ai button{padding:0 5px;font-size:9px}}

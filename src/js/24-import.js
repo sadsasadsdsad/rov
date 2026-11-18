@@ -1186,6 +1186,7 @@ function impAddBook(data){
     title:String(data.title||'Без названия').slice(0,200),
     author:String(data.author||'').slice(0,200),
     color:COLORS[state.books.length%COLORS.length],
+    age:12,
     updated:Date.now(),chapters:chapters,current:first.id,customTypes:[],wiki:[]};
   /* дописать главу книги, открытой до импорта — она ещё «текущая» */
   if(typeof cleanHtml==='function'&&!isReadOnly()&&!workspace.hidden&&editorOwned){
@@ -1247,12 +1248,25 @@ function impInput(){
 function impPick(){impInput().click()}
 
 function impShelfCard(shelf,delay){
-  var b=mk('button');
+  /* кнопка живёт внутри карточки «новая книга»: макет сводит их вместе */
+  var host=shelf.querySelector('.cover.new');
+  if(!host){
+    /* страховка: карточки рядом нет — собираем отдельную, как раньше */
+    var alt=mk('div');
+    alt.className='cover new imp';
+    if(typeof delay==='number')alt.style.animationDelay=delay+'ms';
+    alt.innerHTML='<span class="nc-stack">'+(typeof stackHtml==='function'?stackHtml():'')+'</span>'+
+      '<button type="button" class="nc-b nc-imp">Импорт книги</button>';
+    alt.querySelector('.nc-imp').addEventListener('click',impPick);
+    shelf.appendChild(alt);
+    return;
+  }
+  if(host.querySelector('.nc-imp'))return;
+  var b=document.createElement('button');
   b.type='button';
-  b.className='cover new imp';
-  if(typeof delay==='number')b.style.animationDelay=delay+'ms';
-  b.innerHTML='<span class="nc-dia"></span><span class="nc-t">Импорт книги</span>'+
-    '<span class="nc-h">fb2 · epub · pdf · mobi · html · rtf · txt</span>';
+  b.className='nc-b nc-imp';
+  b.textContent='Импорт книги';
+  b.title='fb2 · epub · pdf · mobi · html · rtf · txt';
   b.addEventListener('click',impPick);
-  shelf.appendChild(b);
+  host.appendChild(b);
 }

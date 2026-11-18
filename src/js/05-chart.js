@@ -24,11 +24,13 @@ var chartState={days:[],series:[],niceMax:10,dayTotals:[]};
 /* скрытые книги-линии переживают перерисовку (легенда пересобирается
    при каждой отрисовке статистики) */
 var chartHidden={};
+/* верх шкалы кратен четырём: сетка рисует пять линий (0, ¼, ½, ¾, max),
+   поэтому подписи всегда круглые — 0/25/50/75/100, а не 0/33/67/100 */
 function niceMaxFor(v){
-  if(v<=10)return 10;
-  if(v<=50)return Math.ceil(v/10)*10;
-  if(v<=200)return Math.ceil(v/50)*50;
-  if(v<=1000)return Math.ceil(v/100)*100;
+  if(v<=10)return 12;
+  if(v<=50)return Math.max(20,Math.ceil(v/20)*20);
+  if(v<=200)return Math.ceil(v/100)*100;
+  if(v<=1000)return Math.ceil(v/200)*200;
   return Math.ceil(v/500)*500;
 }
 /* мягкая кривая без перелётов: монотонный кубический сплайн (Фритш—
@@ -166,9 +168,9 @@ function renderStats(){
   $('#statsAvg').textContent=fmt(avg);
   if(grid){
     grid.innerHTML='';
-    for(var g=0;g<4;g++){
+    for(var g=0;g<5;g++){
       var sp=mk('span');
-      sp.setAttribute('data-v',fmt(Math.round(niceMax*(1-g/3))));
+      sp.setAttribute('data-v',fmt(Math.round(niceMax*(1-g/4))));
       grid.appendChild(sp);
     }
   }

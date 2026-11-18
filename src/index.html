@@ -37,21 +37,21 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191712'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23c93a2b' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&family=Unbounded:wght@300;400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/01-base.css?v=27">
-<link rel="stylesheet" href="css/02-library.css?v=27">
-<link rel="stylesheet" href="css/03-bookview-workspace.css?v=27">
-<link rel="stylesheet" href="css/04-editor.css?v=27">
-<link rel="stylesheet" href="css/05-modals-notes.css?v=27">
-<link rel="stylesheet" href="css/06-graph.css?v=27">
-<link rel="stylesheet" href="css/07-wiki-modals.css?v=27">
-<link rel="stylesheet" href="css/08-responsive-auth.css?v=27">
-<link rel="stylesheet" href="css/09-mobile-reader.css?v=27">
-<link rel="stylesheet" href="css/10-shared.css?v=27">
-<link rel="stylesheet" href="css/11-access.css?v=27">
-<link rel="stylesheet" href="css/12-assistant.css?v=27">
-<link rel="stylesheet" href="css/13-ui.css?v=27">
-<link rel="stylesheet" href="css/14-news.css?v=27">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&family=Unbounded:wght@300;400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/01-base.css?v=99">
+<link rel="stylesheet" href="css/02-library.css?v=99">
+<link rel="stylesheet" href="css/03-bookview-workspace.css?v=99">
+<link rel="stylesheet" href="css/04-editor.css?v=99">
+<link rel="stylesheet" href="css/05-modals-notes.css?v=99">
+<link rel="stylesheet" href="css/06-graph.css?v=99">
+<link rel="stylesheet" href="css/07-wiki-modals.css?v=99">
+<link rel="stylesheet" href="css/08-responsive-auth.css?v=99">
+<link rel="stylesheet" href="css/09-mobile-reader.css?v=99">
+<link rel="stylesheet" href="css/10-shared.css?v=99">
+<link rel="stylesheet" href="css/11-access.css?v=99">
+<link rel="stylesheet" href="css/12-assistant.css?v=99">
+<link rel="stylesheet" href="css/13-ui.css?v=99">
+<link rel="stylesheet" href="css/14-news.css?v=99">
 </head>
 <body>
 
@@ -103,10 +103,17 @@
   </div>
 </div>
 
-<section id="library" aria-label="Библиотека">
+<section id="library" role="main" aria-label="Библиотека">
   <header class="lib-top">
     <div class="brand"><span class="dia"></span><b>ЧЕРНОВИК</b><small>для книг</small></div>
     <div class="lib-actions">
+<div class="tabbar" id="libTabs" data-tab="mine" role="group" aria-label="Разделы библиотеки">
+  <span class="tabbar-ind" aria-hidden="true"></span>
+  <button type="button" class="tabbar-b on" data-t="mine" aria-pressed="true" aria-label="Мои книги" data-ftip="Мои книги"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.6 5.4 8.6 4.8 6.5 4.8H3v13.4h3.5c2.1 0 4 .6 5.5 1.9 1.5-1.3 3.4-1.9 5.5-1.9H21V4.8h-3.5c-2.1 0-4.1.6-5.5 2z"/><path d="M12 6.8v13.3"/></svg></button>
+  <button type="button" class="tabbar-b" data-t="shared" aria-pressed="false" aria-label="Общие книги" data-ftip="Общие книги"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="4" height="15" rx="1"/><rect x="9.5" y="4.5" width="4" height="15" rx="1"/><path d="M16.4 6l3.6 1-2.6 12.6-3.6-1z"/></svg></button>
+  <button type="button" class="tabbar-b tabbar-news" data-news="1" aria-pressed="false" aria-label="Журнал — обновления и статьи" data-ftip="Журнал" data-ftip-sub="обновления и статьи"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 9h6M8 13h8M8 17h5"/></svg></button>
+  <span class="tabbar-lbl" id="tabbarLbl" aria-hidden="true"></span>
+</div>
       <button class="acc-btn" type="button" title="Настройки" data-ftip="Настройки и профиль" data-ftip-sub="тема · модалки · блюр" aria-label="Меню настроек и профиля" aria-haspopup="menu" aria-expanded="false"><span class="ava">?</span><span class="nm"></span></button>
       <!-- Кнопки бэкапа переехали в меню настроек (#slideMenu) — обработчики
            висят на id (15-editor.js), поэтому сами кнопки сохранены здесь -->
@@ -215,7 +222,7 @@
   </div>
 </section>
 
-<section id="bookView" aria-label="Просмотр книги" hidden>
+<section id="bookView" role="main" aria-label="Просмотр книги" hidden>
   <header class="bv-top">
     <div class="left">
       <button class="ibtn" id="bvBack" title="К списку книг" data-ftip="К списку книг">
@@ -627,7 +634,6 @@
     <div id="wvAlias" class="wv-alias"></div>
     <div id="wvDesc"></div>
     <div id="wvTimeline" class="wv-tl"></div>
-    <div id="wvRel"></div>
     <div id="wvQuotes"></div>
     <div id="wvHint"></div>
     <div class="wv-foot">
@@ -759,17 +765,7 @@
      записи обновлений клонируются из панели «Что нового» (один источник),
      статьи приходят с api/news.php; редактор (27-news.js) показывается
      только админу — is_admin на сервере, профиль «123» -->
-<!-- таббар — на уровне body: #library.view-in (анимация, fill:both) создаёт
-     stacking context, и лежащий внутри таббар (z 60) оказывался бы ниже
-     полноэкранного журнала (55). Всё позиционирование — fixed, всё
-     обращения по id (#libTabs) — порядок в DOM не важен -->
-<div class="tabbar" id="libTabs" data-tab="mine" role="group" aria-label="Разделы библиотеки">
-  <span class="tabbar-ind" aria-hidden="true"></span>
-  <button type="button" class="tabbar-b on" data-t="mine" aria-pressed="true" aria-label="Мои книги" data-ftip="Мои книги"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.6 5.4 8.6 4.8 6.5 4.8H3v13.4h3.5c2.1 0 4 .6 5.5 1.9 1.5-1.3 3.4-1.9 5.5-1.9H21V4.8h-3.5c-2.1 0-4.1.6-5.5 2z"/><path d="M12 6.8v13.3"/></svg></button>
-  <button type="button" class="tabbar-b" data-t="shared" aria-pressed="false" aria-label="Общие книги" data-ftip="Общие книги"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="4" height="15" rx="1"/><rect x="9.5" y="4.5" width="4" height="15" rx="1"/><path d="M16.4 6l3.6 1-2.6 12.6-3.6-1z"/></svg></button>
-  <button type="button" class="tabbar-b tabbar-news" data-news="1" aria-pressed="false" aria-label="Журнал — обновления и статьи" data-ftip="Журнал" data-ftip-sub="обновления и статьи"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 9h6M8 13h8M8 17h5"/></svg></button>
-  <span class="tabbar-lbl" id="tabbarLbl" aria-hidden="true"></span>
-</div>
+
 <section id="newsPage" aria-label="Журнал — обновления и статьи" hidden>
   <header class="np-top">
     <button type="button" class="ibtn np-back" id="npBack" title="Назад" data-ftip="Назад" data-ftip-sub="вернуться в библиотеку" aria-label="Назад в библиотеку">
@@ -808,33 +804,33 @@
 <div id="toast" role="status"></div>
 <div id="printBook" aria-hidden="true"></div>
 
-<script src="js/01-core.js?v=27"></script>
-<script src="js/02-thesaurus.js?v=27"></script>
-<script src="js/03-snapshots.js?v=27"></script>
-<script src="js/04-state-seed.js?v=27"></script>
-<script src="js/05-chart.js?v=27"></script>
-<script src="js/06-marks.js?v=27"></script>
-<script src="js/07-layout.js?v=27"></script>
-<script src="js/08-declensions.js?v=27"></script>
-<script src="js/09-cooccurrence.js?v=27"></script>
-<script src="js/10-wiki-panel.js?v=27"></script>
-<script src="js/11-notes.js?v=27"></script>
-<script src="js/12-graph.js?v=27"></script>
-<script src="js/13-wiki-modal.js?v=27"></script>
-<script src="js/14-search.js?v=27"></script>
-<script src="js/15-editor.js?v=27"></script>
-<script src="js/16-accounts.js?v=27"></script>
-<script src="js/17-start.js?v=27"></script>
-<script src="js/18-voice.js?v=27"></script>
-<script src="js/19-mobile-reader.js?v=27"></script>
-<script src="js/20-sync.js?v=27"></script>
-<script src="js/21-shared.js?v=27"></script>
-<script src="js/22-assistant.js?v=27"></script>
-<script src="js/23-music.js?v=27"></script>
-<script src="js/24-import.js?v=27"></script>
-<script src="js/25-ui.js?v=27"></script>
-<script src="js/26-settings.js?v=27"></script>
-<script src="js/27-news.js?v=27"></script>
-<script src="js/28-chapter-switch.js?v=27"></script>
+<script src="js/01-core.js?v=99"></script>
+<script src="js/02-thesaurus.js?v=99"></script>
+<script src="js/03-snapshots.js?v=99"></script>
+<script src="js/04-state-seed.js?v=99"></script>
+<script src="js/05-chart.js?v=99"></script>
+<script src="js/06-marks.js?v=99"></script>
+<script src="js/07-layout.js?v=99"></script>
+<script src="js/08-declensions.js?v=99"></script>
+<script src="js/09-cooccurrence.js?v=99"></script>
+<script src="js/10-wiki-panel.js?v=99"></script>
+<script src="js/11-notes.js?v=99"></script>
+<script src="js/12-graph.js?v=99"></script>
+<script src="js/13-wiki-modal.js?v=99"></script>
+<script src="js/14-search.js?v=99"></script>
+<script src="js/15-editor.js?v=99"></script>
+<script src="js/16-accounts.js?v=99"></script>
+<script src="js/17-start.js?v=99"></script>
+<script src="js/18-voice.js?v=99"></script>
+<script src="js/19-mobile-reader.js?v=99"></script>
+<script src="js/20-sync.js?v=99"></script>
+<script src="js/21-shared.js?v=99"></script>
+<script src="js/22-assistant.js?v=99"></script>
+<script src="js/23-music.js?v=99"></script>
+<script src="js/24-import.js?v=99"></script>
+<script src="js/25-ui.js?v=99"></script>
+<script src="js/26-settings.js?v=99"></script>
+<script src="js/27-news.js?v=99"></script>
+<script src="js/28-chapter-switch.js?v=99"></script>
 </body>
 </html>

@@ -7,8 +7,19 @@
  * Ключевое: #editor, #statusbar, .savebox, #selbar, #synbar, #blockmenu, #zenpill, #micPill, @keyframes micPulse/pulse.
  * Порядок: после 03.
  * ========================================================================== */
-#scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(900px 380px at 50% -8%,var(--glow),transparent 60%),var(--bg);transition:background-color .4s}
-#editor{max-width:var(--ed-w);margin:0 auto;padding:68px 30px 200px;outline:none;caret-color:var(--accent);min-height:65vh;font-size:17.5px;line-height:1.82;transition:max-width .12s}
+/* Свечение над текстом — отдельным fixed-слоем. Раньше градиент лежал прямо
+   на #scroller: при сворачивании панели глав ширина скроллера менялась каждый
+   кадр, и огромный радиальный градиент растрировался заново — на hi-dpi это
+   давало ~40 fps. Теперь слой имеет постоянный размер, а вместе с панелью его
+   двигает только transform (композитор), так что кадры не проседают. */
+#scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;background:var(--bg);transition:background-color .4s}
+#scroller::before{content:"";position:fixed;left:0;right:0;top:0;height:460px;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 380px at 50% -8%,var(--glow),transparent 60%);
+  transform:translateX(136px);transition:transform .38s cubic-bezier(.4,0,.2,1)}
+body.side-hidden #scroller::before{transform:translateX(38px)}
+@media (max-width:880px){#scroller::before{transform:none}body.side-hidden #scroller::before{transform:none}}
+body.zen #scroller::before{transform:none}
+#editor{max-width:var(--ed-w);margin:0 auto;padding:68px 30px 200px;outline:none;caret-color:var(--accent);min-height:65vh;font-size:17.5px;line-height:1.82;transition:max-width .12s;text-wrap:pretty;position:relative;z-index:1}
 /* во время drag-ручки ширина меняется каждый pointermove — transition
    догоняет хвостом и рывит; выключаем до конца перетаскивания */
 #editor.resizing{transition:none}
@@ -54,7 +65,7 @@ body.zen #zenpill.hide{transform:translate(-50%,-120%);opacity:0;visibility:hidd
 #micPill .mp-txt{overflow:hidden;text-overflow:ellipsis;min-width:0}
 #micPill .mp-hint{opacity:.6;font-size:9.5px;white-space:nowrap;flex:0 0 auto}
 @keyframes micPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.65)}}
-#statusbar{height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--line2);font-family:var(--f-ui);font-size:10.5px;color:var(--ink3);letter-spacing:.02em;transition:opacity .35s;user-select:none}
+#statusbar{height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-top:1px solid var(--line2);font-family:var(--f-ui);font-size:10.5px;color:var(--ink3);letter-spacing:.02em;font-variant-numeric:tabular-nums;transition:opacity .35s;user-select:none}
 .savebox{display:flex;align-items:center;gap:9px}
 #saveDot{width:6px;height:6px;border-radius:var(--r-xs);background:var(--ink3);transform:rotate(45deg);transition:background .3s}
 #saveDot.pulse{background:var(--accent);animation:pulse .9s ease}

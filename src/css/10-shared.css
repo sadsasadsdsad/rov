@@ -30,6 +30,8 @@ body.ro #bookTitle{pointer-events:none;opacity:.6;cursor:default}
 
 /* боковая панель: без создания и удаления глав */
 body.ro #addCh{display:none!important}
+body.ro #chHideEmpty,
+body.ro #chPurgeEmpty{display:none!important}
 body.ro #chlist .ch .del{display:none!important}
 body.ro #chlist .ch{cursor:default}
 
@@ -51,7 +53,9 @@ body.ro .note-acts .note-btn:nth-child(n+2){display:none!important}
 
 /* страховка на случай, если карточка «новая книга» попала под режим */
 body.ro .cv-tools,
+body.ro .cv-cover,
 body.ro .cover.new,
 body.ro .bv-card.new{display:none!important}
-/* инструментов нет — объём книги остаётся виден и при наведении */
-body.ro .cover .cv-words{opacity:1!important}
+/* инструментов нет — автор на нижней строке остаётся виден и при наведении */
+body.ro .cover:hover .cv-author,
+body.ro .cover:focus-within .cv-author{opacity:1!important}

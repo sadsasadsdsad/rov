@@ -520,6 +520,20 @@ Sync.pull = function () {
 };
 
 /* ---------- отправка ---------- */
+/* сервер может ответить другим id: он узнал в новой строке уже сохранённую
+   рукопись (тот же автор, название и текст) и обновил её. Забираем этот id
+   сразу, иначе на следующей сверке локальная копия снова стала бы двойником */
+function adoptServerId(b, newId) {
+  if (!b || !newId || b.id === newId) return;
+  var old = b.id;
+  b.id = newId;
+  if (Sync.sentBooks && Object.prototype.hasOwnProperty.call(Sync.sentBooks, old)) {
+    Sync.sentBooks[newId] = Sync.sentBooks[old];
+    delete Sync.sentBooks[old];
+  }
+  if (Sync.tombs && Sync.tombs[old]) { delete Sync.tombs[old]; Sync.saveTombs(); }
+  if (state && state.activeBookId === old) state.activeBookId = newId;
+}
 function syncPutBook(b, keepalive) {
   /* снимок updated в момент сериализации тела: если правка придёт «в полёте»,
      помечать «отправлено» нельзя — книга уедет ещё раз, иначе теряется */
@@ -527,6 +541,7 @@ function syncPutBook(b, keepalive) {
   return syncFetch('api/book.php?id=' + encodeURIComponent(b.id), { method: 'PUT', body: b, keepalive: keepalive })
     .then(function (j) {
       if (j && j.ok === false && j.stale) return 'stale';
+      if (j && j.id) adoptServerId(b, String(j.id));
       if (b.updated === snap) Sync.sentBooks[b.id] = snap;
       else delete Sync.sentBooks[b.id];
       return 'ok';

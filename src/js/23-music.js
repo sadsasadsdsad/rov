@@ -1,108 +1,38 @@
-/* ==========================================================================
- * 23-music.js — ОКНО МУЗЫКИ — 30 мелодий + «По тексту» (Web Audio)
- * Проект: «Черновик» — веб-редактор рукописей.
- * Что делает:
- *   - openMusic()/closeMusic() — окно #musicModal (кнопки .ms-open в топбаре
- *     и в шапке библиотеки); закрытие окна музыку НЕ останавливает —
- *     играет пилюля #muPill (слева снизу: название + кнопка паузы;
- *     клик по пилюле открывает окно обратно);
- *   - MU_TRACKS — 30 бесконечных мелодий + 1 «По тексту» (всего 31
- *     капсула в списке, «По тексту» — вторая по счёту).
- *     АККОРДОВОЙ ПОДЛОЖКИ-СТЕНЫ нет — и по-прежнему нет. Но теперь у
- *     треков есть НОВЫЕ ИНСТРУМЕНТЫ (см. подробно ниже): контрабас,
- *     суб-октава, синт-подложка, струнные и тремоло — каждый со своей
- *     маской и силой, каждый идёт своей шиной, поэтому это не аккордный
- *     аккомпанемент, а независимые партии.
- *     ЗВУК «ДЫШИТ» (просьба: «сделай песни красивее»): мягкие атаки и
- *     длинные хвосты у всех голосов, вибрато на сильных нотах, щелчок
- *     плектра у баса, медленные LFO качают фильтры и громкость низа с
- *     мелодией, и у каждой 32-шаговой фразы своя сила (MU_DYN) — музыка
- *     говорит фразами, а не стоит ровной стеной. Фонового шума нет:
- *     ровный шумной фон читался как вентилятор (просьба «убери его»).
- *     ЕЩЁ КРАСИВЕЕ (новая просьба): у мелодии ХОРУС — две тихие короткие
- *     задержки, медленно «плывущие» и разведённые влево/вправо: звук
- *     шире и мягче; пара расстроенных осцилляторов каждого голоса тоже
- *     расходится по панораме (muPan) — мелодия и подложка объёмные;
- *     у эха ВТОРОЙ ОТКЛИК по другую сторону (muDelayB, 2.5 шага), и оба
- *     возврата чистятся highpass 300 — низ в отражениях не мажется,
- *     отражения «гуляют» слева-справа; у нот ЖИВОЙ ТАЙМИНГ — начало
- *     сдвигается на ±6 мс, сила — на ±6%: исполнение дышит, а не
- *     стучит метрономом.
- *     Шкалы (мажор/минор/дориец/миксолидий/лидиец/фригийский/гармонический
- *     минор/пентатоники), темп (step), форма волны (wave), lowpass (lp),
- *     сила эха (echo), октавное удвоение (oct). Форма фраз:
- *     flow — арка фразы (контур внутри фразы сам поднимается и опускается,
- *     ход по ступени, редкие скачки сглаживаются шагом назад);
- *     seq — узнаваемый мотив из 12 нот + варианты фраз seqB/seqC
- *     (форма фраз A-A-B-C); motif — короткая ячейка-последование,
- *     повторяется со сдвигом тона вниз/вверх; arp/wave/zig/ostinato —
- *     арпеджио, волна, зигзаг, рифф. Ритм богаче: rhy — маска шагов
- *     (1 — нота, 0 — пауза, 2 — два быстрых шестнадцатых), gate —
- *     «шторки» такта, orn — форшлаг перед сильной долей, а сила ноты
- *     и её длительность равны акценту доли (сильная длиннее, слабая — короче);
- *     заполнение перед границей фразы (две быстрые ноты) — фразы
- *     перетекают друг в друга, слышно «живое» исполнение;
- *   - БОГАЧЕ ЗВУК (просьба: «накинь несколько нот, красивее и атмосфернее»):
- *     к сильной доле диатонически добавляется тихая ТЕРЦИЯ сверху, а на
- *     самых сильных — и КВИНТА: мелодия звучит гармонично, «поёт»;
- *     сверху — ИСКРЫ-КОЛОКОЛЬЧИКИ (две октавы выше + квинта, длинное
- *     затухание) в отдельной яркой шине muAir (без lowpass) и в эхо;
- *     эхо привязано к темпу (1.5 шага — лигированная восьмая), возвращается
- *     ПАННОМ чуть вправо и звучит дольше — «воздух» и объём;
- *   - «ПО ТЕКСТУ» — мелодия, которая СОБИРАЕТСЯ из всех остальных
- *     (просьба: «в по тексту собраны все песни и даже больше… включались
- *     когда нужно и смешивались»): анализ текста (стемы-словари: мрачные
- *     и светлые корни, слова-порывы и слова-покой, нежность/эпос/мистика,
- *     открытые и замкнутые образы + длина фраз, восклицания, КАПСЛОК,
- *     рубленые тире и многоточия) даёт четыре шкалы — тональность -1…+1,
- *     энергию 0…1, ТРЕВОГУ 0…1 и ПРОСТОР 0…1; по ним БЛИЖАЙШИЕ (по тону,
- *     энергии и НЕРВУ рисунка) треки дуют свою партию: первый — лад,
- *     форму фразы, темп, свет и эхо; «семя» (MU_SEEDS, материал сверх
- *     списка) — у мелодических форм фразы B и C, у остальных — ритм и
- *     шторки; второй — ритмическую маску либо бас, когда ритм отдало
- *     семя; ближайший с низом — бас; ближайший с перкуссией — шумовой
- *     пульс. Настроение держит и СВОИ ЗВУКОВЫЕ РУЧКИ (muTextApply): эхо —
- *     голос пространства (простор и мистика — открыто, замкнуто — сухо),
- *     свет — тональность и тревога, вес и длительность низа — мрачность
- *     и эпос, громкость перкуссии — пульс суеты (полный покой щелчки
- *     убирает), дрожь тремоло — тревога даже в тихом тексте, форшлаги и
- *     рубленый ритм — суета, контраст фраз (_dynx) — суета и эпос,
- *     воздух-искры — свет и загадочность. Смена смеси —
- *     только на границе фразы (музыкальный переход), подпись показывает,
- *     из каких песен всё собрано (четыре краски настроения: тревога,
- *     свет, простор, темп); в капсуле и в транспорте (#msNowMood);
- *   - НИЗ И ПЕРКУССИЯ — не только мелодические ноты (просьба: «сделай
- *     песни разнообразнее»): у каждого трека СВОЯ бас-линия (маска
- *     16 шагов + ходы по ступеням тоника-квинта-терция, октава ниже,
- *     свой тембр, сила и длительность), а у ритмичных — мягкая шумовая
- *     ПЕРКУССИЯ (щелчки, пульс без ударной установки). Низ и перкуссия
- *     живут СВОИМИ масками, отдельно от мелодии, — слои независимы,
- *     поэтому треки звучат по-разному; подложки-аккордов по-прежнему НЕТ;
- *   - поле выбора (#msField): ТРЕК-ЛИСТ — оглавление в один ряд: номер
- *     (01…31), эквалайзер, название и настроение справа; строки разделены
- *     волосяными линиями, активная строка — красная заливка белым текстом,
- *     полоски эквалайзера видны только у неё; низ списка растворяется
- *     (маска), прокрутка плавная;
- *     muSelect(i) — клик (выбор в localStorage, переключение на лету);
- *   - ТРАНСПОРТНАЯ СТРОКА (.ms-bottom): КРАСНЫЙ круг #msPlay (40px, белая
- *     иконка) СЛЕВА от слайдера громкости (у слайдера — НАСЕЧКИ
- *     .ms-ticks), СПРАВА — название
- *     текущей мелодии и её настроение (#msNow/#msNowMood); при игре
- *     круг «дышит» (orbDance); эквалайзера-полосок больше НЕТ
- *     (просьба: «убери полоски и перенеси круг к громкости слева»);
- *   - muPlay()/muPause()/muToggle() — play/пауза (AudioContext создаётся
- *     только по первому клику — политика автоплея);
- *   - muSetVol() — громкость (слайдер окна, запоминается в localStorage);
- *   - muTick()/muScheduleStep()/muNotePlay() — планировщик с упреждением
- *     0.6с: ноты синтезируются (два расстроенных осциллятора — «гудение»
- *     биением, как в первой версии + тихая суб-октава + lowpass + эхо
- *     DelayNode), к ним добавляются гармония и искры (см. выше, шина
- *     muAir); аудиофайлов нет — мелодии бесконечны, без слов,
- *     работают офлайн.
- * Ключевое: openMusic, closeMusic, muPlay, muPause, muSelect, muSetVol,
- *   muRenderList (трек-лист окна музыки).
- * Зависимости: 01 ($, toast — через typeof). Подключается после всех (23).
+/* ============================================================================
+ *  23-music.js — «Вечная музыка» для редактора
+ *  ---------------------------------------------------------------------------
+ *  Музыка синтезируется прямо в браузере: ни файлов, ни сети, ни внешних
+ *  сервисов. Кнопка в топбаре открывает окно со списком бесконечных мелодий;
+ *  на странице книги можно ещё и свернуть окно в пилюлю.
+ *
+ *  ЧТО ВНУТРИ (движок переписан, звук стал «живым»):
+ *   - ТРАКТ: мастер → мягкая сатурация → лимитер → выход.
+ *     Шины: ударные, низ, аккорды, мелодия, арпеджио, воздух.
+ *     Эффекты: ЗАЛ (свой импульс, 3.2 с), ПЛАСТИНА (1.5 с), эхо «пинг-понг»
+ *     в темп, хорус, «покачивание» низа на удары бочки.
+ *   - ИНСТРУМЕНТЫ синтезируются честно: бочка с падением высоты, малый
+ *     барабан, хлопок, хэты, шейкер, тарелка, бас с фильтром-огибающей,
+ *     супер-пила (5 расстроенных пил), струнные с вибрато, тремоло,
+ *     арфа (Karplus-Strong), колокол (FM), лид с фильтром-огибающей, орган.
+ *   - АРАНЖИРОВКА: секции (вступление — куплет — предклик — припев —
+ *     бридж — аутро); в секциях свои слои, своя плотность ударных, своя
+ *     открытость фильтра; на стыках — шумовой «райзер».
+ *   - ГАРМОНИЯ: аккорды по плану (мажор/минор/неустойчивые), инверсия по
+ *     принципу наименьшего движения голосов, в припеве — подъём на терцию.
+ *   - МЕЛОДИЯ: мотивы трека (фразы A/B/C, мотив со сдвигом, арпеджио,
+ *     волна, зигзаг, блуждание, остинато); на сильных долях — аккордовые
+ *     тона; форшлаги; «живое» исполнение (микро-сдвиги, разная сила).
+ *   - УДАРНЫЕ: бочка, малый барабан, хэты, шейкер, филы — живая сетка
+ *     шестнадцатых со свингом.
+ *   - «ПО ТЕКСТУ»: настроение главы (свет, энергия, тревога, простор)
+ *     собирает смесь из других песен — лад, темп, ритм, бас, слои.
+ *
+ *  Ключевое: openMusic, closeMusic, muPlay, muPause, muToggle, muSelect,
+ *   muSetVol, muRenderList, muUi, MU_TRACKS.
+ *  Зависимости: 01 ($, clamp, toast — через typeof). Подключается после
+ *   всех (23).
  * ========================================================================== */
+
 "use strict";
 
 var MU_LS_VOL='chernovik.music.vol';
@@ -374,187 +304,724 @@ var MU_TRACKS=[
 var MU_BASS_4  =[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0];
 var MU_PERC_4  =[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0];
 
-var muTrackN=0;
-var muCtx=null,muMaster=null,muDelay=null,muSend=null,muMelo=null,muMeloLP=null,muAir=null;
-var muBassBus=null,muNoise=null;                  /* шина низа и кусок шума для перкуссии */
-/* шины новых инструментов: у каждого свой «портрет» (фильтр) и своя доля
-   в эхе — поэтому инструменты не слипаются в кашу, а слышны отдельно */
-var muPad=null,muPadLP=null;      /* синт-подложка (длинные раскрытые тона) */
-var muStr=null,muStrLP=null;      /* струнные (дыхание смычка, вибрато) */
-var muSub=null;                   /* суб-октава контрабаса (основание) */
-var muTrem=null;                  /* тремоло (дрожащие струны, напряжение) */
-var muChorus=null;                /* хорус мелодии (ширина, мягкий «шёлк») */
-var muDelayB=null;                /* второй отклик эха — по другую сторону */
-var muPlaying=false,muTimer=0,muNext=0,muStepN=0,muIdx=4;
-var muDir=1,muSeqN=0,muOstN=0,muLeap=false;    /* muLeap: после скачка — шаг назад */
-var muMotN=0,muFlN=0;                          /* счётчики: мотив-последование, арка flow */
-var muVol=0.41,muLive=[];
-var muTextN=0,muTextT=0;                    /* счётчик тиков и таймер ввода — для «По тексту» */
 
+/* ============================================================================
+ *  НОВЫЙ ЗВУКОВОЙ ДВИЖОК (движок «Lyria-подобного» звука)
+ *  ---------------------------------------------------------------------------
+ *  Что здесь:
+ *   1. Тракт: мастер → мягкая сатурация → лимитер → выход.
+ *      Шины: ударные, низ, аккорды, мелодия, арпеджио, воздух.
+ *      Эффекты: ЗАЛ (свой импульс), ПЛАСТИНА, эхо «пинг-понг» в темп,
+ *      хорус, дисторшн для лида, «покачивание» низа на каждый удар бочки.
+ *   2. Инструменты синтезируются честно: бочка с падением высоты, малый
+ *      барабан из шума и тона, хлопок, хэт, шейкер, тарелка, бас с
+ *      фильтром-огибающей, супер-пила (5 расстроенных пил), струнные с
+ *      вибрато, колокол (FM), арфа ( plucked / Karplus-Strong), лид с
+ *      фильтр-огибающей, орган.
+ *   3. Аранжировка: секции (вступление — куплет — предклик — припев —
+ *      бридж — аутро), в секциях свои слои, своя плотность ударных и своя
+ *      открытость фильтра; на стыках секций — шумовой «райзер».
+ *   4. Гармония: аккорды по плану (мажор/минор/неустойчивые), инверсия
+ *      выбирается по принципу наименьшего движения голосов, в припеве —
+ *      подъём на терцию, перед кадансом — доминантная секунда.
+ *   5. Мелодия: мотивы трека (фразы A/B/C, мотив со сдвигом, арпеджио,
+ *      волна, зигзаг, блуждание, остинато), на сильных долях — аккордовые
+ *      тона, форшлаги, «живое» исполнение: микро-сдвиги, разная сила,
+ *      разная длительность.
+ *   6. Ударные: бочка, малый барабан, хэты, шейкер, филы — живая сетка
+ *      шестнадцатых со свингом.
+ *  Всё считается локально, без файлов и без сети.
+ * ========================================================================== */
+
+/* --- генератор случайностей (детерминированный: музыка не «дрожит») ----- */
+var muSeed=123456789;
+function muRnd(){
+  muSeed=(Math.imul(muSeed,1664525)+1013904223)>>>0;
+  return muSeed/4294967296;
+}
+function muRndR(a,b){return a+(b-a)*muRnd()}
+
+/* --- состояние нового движка ---------------------------------------------- */
+var muCtx=null;
+var muMaster=null,muSat=null,muComp=null,muTilt=null;
+var muVerbA=null,muVerbB=null,muVerbSend=null,muVerbPre=null,muVerbOut=null;
+var muDelayL=null,muDelayR=null,muDelaySend=null,muDelayFb=null;
+var muChorus=null;
+var muBusDrum=null,muBusBass=null,muBusChord=null,muBusLead=null,muBusArp=null,muBusAir=null,muBusPerc=null;
+var muBusBassGain=null,muBusDrumGain=null;
+var muNoiseBuf=null,muLive=[];
+var muPlaying=false,muTimer=0,muNext=0,muStepN=0;
+var muTrackN=0;                            /* номер выбранной мелодии */
+var muTextN=0,muTextT=0;                   /* счётчик тиков и таймер ввода — для «По тексту» */
 function muTr(){return MU_TRACKS[muTrackN]}
+var muDir=1,muSeqN=0,muOstN=0,muLeap=false,muMotN=0,muFlN=0;
+var muVol=0.41;
+var muSecIx=0,muSecBar=0,muSecStep=0;      /* где мы внутри аранжировки */
+var muToneLP=2300;                          /* свет трека — для фильтра лида */
+var muLeadOpen=1;                           /* дыхание лида: 0.86 тёмно, 1.14 светло */
+var muWave='sawtooth';                      /* форма голоса трека (sine/triangle/saw) */
+var muChordPrev=null;                      /* предыдущий аккорд — для голосоведения */
+var muBarChord=null;                       /* аккорд текущего такта */
+var muHit=[];                              /* ударные текущего такта (для «покачки» низа) */
 
-/* --- звуковой тракт (один раз) ------------------------------------------ */
-function muEnsure(){
-  if(muCtx)return true;
-  var AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC){ if(typeof toast==='function')toast('Аудио не поддерживается браузером'); return false }
-  muCtx=new AC();
-  /* мастер → компрессор (защита от перегрузки) → динамики */
-  muMaster=muCtx.createGain(); muMaster.gain.value=0;
-  var comp=muCtx.createDynamicsCompressor();
-  muMaster.connect(comp); comp.connect(muCtx.destination);
-  /* мягкие «эхо»: задержка с затухающим lowpass-петлёй — ДЛИННЫЙ хвост
-     (обратная связь .42, срез 2100): отражения слышны как «воздух».
-     Возврат дополнительно чистится highpass 300 — низ в эхе не мажется */
-  muDelay=muCtx.createDelay(2); muDelay.delayTime.value=0.54;
-  var fb=muCtx.createGain(); fb.gain.value=0.42;
-  var dlp=muCtx.createBiquadFilter(); dlp.type='lowpass'; dlp.frequency.value=2100;
-  var rhp=muCtx.createBiquadFilter(); rhp.type='highpass'; rhp.frequency.value=300;
-  muDelay.connect(dlp); dlp.connect(rhp); rhp.connect(fb); fb.connect(muDelay);
-  muSend=muCtx.createGain(); muSend.gain.value=0.4;
-  muSend.connect(muDelay);
-  /* ВТОРОЙ ОТКЛИК: более долгая и тихая задержка по ДРУГУЮ сторону —
-     отражения гуляют слева-справа, звук объёмнее; своего шума у неё
-     нет, она звучит только от нот (как и первое эхо) */
-  muDelayB=muCtx.createDelay(2); muDelayB.delayTime.value=0.9;
-  var fb2=muCtx.createGain(); fb2.gain.value=0.34;
-  var dlp2=muCtx.createBiquadFilter(); dlp2.type='lowpass'; dlp2.frequency.value=1700;
-  var rhp2=muCtx.createBiquadFilter(); rhp2.type='highpass'; rhp2.frequency.value=280;
-  muDelayB.connect(dlp2); dlp2.connect(rhp2); rhp2.connect(fb2); fb2.connect(muDelayB);
-  muSend.connect(muDelayB);
-  /* возвраты эха — ПАННО по краям: мелодия в центре, отражения по
-     сторонам — звук объёмнее (если панорамы нет — оба в центр) */
-  if(muCtx.createStereoPanner){
-    var ep=muCtx.createStereoPanner(); ep.pan.value=0.3;
-    rhp.connect(ep); ep.connect(muMaster);
-    var ep2=muCtx.createStereoPanner(); ep2.pan.value=-0.35;
-    rhp2.connect(ep2); ep2.connect(muMaster);
-  }else{rhp.connect(muMaster); rhp2.connect(muMaster);}
-  /* шина мелодии: lowpass делает звук тёплым, без резкости */
-  muMelo=muCtx.createGain(); muMelo.gain.value=0.95;
-  muMeloLP=muCtx.createBiquadFilter(); muMeloLP.type='lowpass'; muMeloLP.frequency.value=2300;
-  muMelo.connect(muMeloLP); muMeloLP.connect(muMaster); muMeloLP.connect(muSend);
-  /* ХОРУС МЕЛОДИИ: две тихие короткие задержки, медленно «плывущие» по
-     времени, разведены влево и вправо — мелодия шире и мягче («шёлк»).
-     Вход хоруса — тот же тёплый тембр (после lowpass), поэтому резкости
-     он не добавляет; звучит, как и всё здесь, только от нот */
-  muChorus=muCtx.createGain(); muChorus.gain.value=0.32;
-  var chA=muCtx.createDelay(0.1),chB=muCtx.createDelay(0.1);
-  chA.delayTime.value=0.011; chB.delayTime.value=0.016;
-  var chLA=muCtx.createOscillator(),chLB=muCtx.createOscillator();
-  chLA.frequency.value=0.33; chLB.frequency.value=0.21;
-  var chDA=muCtx.createGain(),chDB=muCtx.createGain();
-  chDA.gain.value=0.0016; chDB.gain.value=0.0022;
-  chLA.connect(chDA); chDA.connect(chA.delayTime);
-  chLB.connect(chDB); chDB.connect(chB.delayTime);
-  chLA.start(0); chLB.start(0);
-  muMeloLP.connect(muChorus);
-  muChorus.connect(chA); muChorus.connect(chB);
-  if(muCtx.createStereoPanner){
-    var chGA=muCtx.createGain(),chGB=muCtx.createGain();
-    chGA.gain.value=0.5; chGB.gain.value=0.5;
-    var chPA=muCtx.createStereoPanner(),chPB=muCtx.createStereoPanner();
-    chPA.pan.value=-0.5; chPB.pan.value=0.5;
-    chA.connect(chGA); chGA.connect(chPA); chPA.connect(muMaster);
-    chB.connect(chGB); chGB.connect(chPB); chPB.connect(muMaster);
-  }else{chA.connect(muMaster); chB.connect(muMaster);}
-  /* яркая шина «воздуха»: искры-колокольчики идут БЕЗ lowpass —
-     светятся поверх тёплой мелодии и уходят в то же эхо */
-  muAir=muCtx.createGain(); muAir.gain.value=0.42;
-  muAir.connect(muMaster); muAir.connect(muSend);
-  /* шина НИЗА: бас идёт в мастер напрямую (чтобы эхо его не размазывало)
-     и лишь небольшой долей уходит в общее эхо */
-  muBassBus=muCtx.createGain(); muBassBus.gain.value=1;
-  muBassBus.connect(muMaster);
-  var bsend=muCtx.createGain(); bsend.gain.value=0.25;
-  muBassBus.connect(bsend); bsend.connect(muSend);
-  /* ПОДЛОЖКА: синтезированные раскрытые тона — широкий тёплый фон.
-     Своя шина: lowpass мягче, чем у мелодии (звук глубже), и почти не
-     уходит в эхо — иначе длинные тона превратятся в кашу */
-  muPad=muCtx.createGain(); muPad.gain.value=0.5;
-  muPadLP=muCtx.createBiquadFilter(); muPadLP.type='lowpass'; muPadLP.frequency.value=1200;
-  muPadLP.connect(muPad); muPad.connect(muMaster);
-  var psend=muCtx.createGain(); psend.gain.value=0.12;
-  muPad.connect(psend); psend.connect(muSend);
-  /* СТРУННЫЕ: ещё чуть темнее подложки, но уже с «дыханием» (вибрато
-     и медленным ростом громкости — как смычок) */
-  muStr=muCtx.createGain(); muStr.gain.value=0.42;
-  muStrLP=muCtx.createBiquadFilter(); muStrLP.type='lowpass'; muStrLP.frequency.value=1600;
-  muStrLP.connect(muStr); muStr.connect(muMaster);
-  var ssend=muCtx.createGain(); ssend.gain.value=0.2;
-  muStr.connect(ssend); ssend.connect(muSend);
-  /* СУБ и ТРЕМОЛО: низкая суб-октава для плотности; тремоло — тихий
-     ритмичный «шум» поверх струн для напряжения */
-  muSub=muCtx.createGain(); muSub.gain.value=0.55; muSub.connect(muMaster);
-  muTrem=muCtx.createGain(); muTrem.gain.value=0.42; muTrem.connect(muMaster); muTrem.connect(muSend);
-  /* кусок белого шума — из него делаем мягкие щелчки перкуссии */
-  var nlen=Math.floor(muCtx.sampleRate*0.3);
-  muNoise=muCtx.createBuffer(1,nlen,muCtx.sampleRate);
-  var nd=muNoise.getChannelData(0);
-  for(var ni=0;ni<nlen;ni++)nd[ni]=Math.random()*2-1;
-  /* ДЫХАНИЕ ЗВУКА: медленные LFO (0.05..0.11 Гц) покачивают свет фильтров
-     и громкость низа с мелодией — звук живёт, а не стоит стеной. Разные
-     частоты дают нерегулярное, живое дыхание вместо метронома. Эти LFO НЕ
-     в muLive: пауза их не убивает, дыхание живёт весь сеанс (в паузе
-     мастер всё равно в нуле) */
-  var brLFO=muCtx.createOscillator(),brD=muCtx.createGain();
-  brLFO.type='sine'; brLFO.frequency.value=0.07; brD.gain.value=250;
-  brLFO.connect(brD);
-  brD.connect(muMeloLP.detune); brD.connect(muPadLP.detune); brD.connect(muStrLP.detune);
-  brLFO.start(0);
-  var bLFO=muCtx.createOscillator(),bLD=muCtx.createGain();
-  bLFO.type='sine'; bLFO.frequency.value=0.11; bLD.gain.value=0.13;
-  bLFO.connect(bLD); bLD.connect(muBassBus.gain);
-  bLFO.start(0);
-  var mLFO=muCtx.createOscillator(),mLD=muCtx.createGain();
-  mLFO.type='sine'; mLFO.frequency.value=0.05; mLD.gain.value=0.07;
-  mLFO.connect(mLD); mLD.connect(muMelo.gain);
-  mLFO.start(0);
-  /* шумовой «комнаты» здесь БОЛЬШЕ НЕТ: ровный шум на фоне всех песен
-     читался как вентилятор (просьба: «убери его»). Воздух комнаты теперь
-     даёт только эхо самих нот — оно живое, потому что звучит вместе с
-     музыкой и никогда не тянется ровной стеной */
-  muApplyTone();
-  return true;
+/* --- утилиты --------------------------------------------------------------- */
+function muNow(){return muCtx?muCtx.currentTime:0}
+function muLiveAdd(o){
+  muLive.push(o);
+  o.onended=function(){
+    for(var i=0;i<muLive.length;i++) if(muLive[i]===o){muLive.splice(i,1);break}
+  };
+}
+function muStopAll(){
+  var t=muNow();
+  for(var i=0;i<muLive.length;i++){try{muLive[i].stop(t)}catch(e){}}
+  muLive=[];
+}
+/* огибающая ADSR по параметру */
+function muADSR(p,t,dur,peak,a,d,s,r){
+  var pk=Math.max(0.0002,peak);
+  p.cancelScheduledValues(t);
+  p.setValueAtTime(0.0001,t);
+  p.linearRampToValueAtTime(pk,t+a);
+  p.exponentialRampToValueAtTime(Math.max(0.0002,pk*Math.max(0.02,s)),t+a+d);
+  p.setValueAtTime(Math.max(0.0002,pk*Math.max(0.02,s)),t+Math.max(a+d,dur));
+  p.exponentialRampToValueAtTime(0.0001,t+Math.max(a+d,dur)+r);
+}
+/* мгновенная огибающая: атака и спад */
+function muAD(p,t,dur,peak,a,d){
+  var pk=Math.max(0.0002,peak);
+  p.cancelScheduledValues(t);
+  p.setValueAtTime(0.0001,t);
+  p.linearRampToValueAtTime(pk,t+a);
+  p.exponentialRampToValueAtTime(0.0001,t+a+d);
+}
+/* мягкая сатурация (тёплые «перегрузки» лида) */
+function muSatCurve(amount){
+  var n=1024,c=new Float32Array(n);
+  for(var i=0;i<n;i++){
+    var x=(i/(n-1))*2-1;
+    c[i]=Math.tanh(x*amount)/Math.tanh(amount);
+  }
+  return c;
 }
 
-/* звуковой «портрет» мелодии: lowpass и эхо подбираются под трек */
-function muApplyTone(){
-  if(!muCtx)return;
-  var tr=muTr(),t=muCtx.currentTime;
-  muMeloLP.frequency.setTargetAtTime(tr.lp||2300,t,0.5);
-  muSend.gain.setTargetAtTime(tr.echo!=null?tr.echo:0.4,t,0.5);
-  if(muAir)muAir.gain.setTargetAtTime(tr.air||0.42,t,0.5);   /* воздух — от настроения */
-  /* эхо в ТАКТ темпу: 1.5 шага (лигированная восьмая) — отражения
-     ложатся в ритм и звучат музыкально, а не случайно; второй отклик —
-     в 2.5 шага: вместе они мягко «порхают» слева-справа */
-  muDelay.delayTime.setTargetAtTime(Math.min(1.4,(tr.step||0.4)*1.5),t,0.4);
-  if(muDelayB)muDelayB.delayTime.setTargetAtTime(Math.min(1.6,(tr.step||0.4)*2.5),t,0.4);
+/* --- импульсы для ревербе -------------------------------------------------- */
+function muMakeIR(sec,decay,damp,seed){
+  var sr=muCtx.sampleRate,len=Math.max(1,Math.floor(sr*sec)),ch,i;
+  var buf=muCtx.createBuffer(2,len,sr);
+  var sd=seed||11;
+  for(ch=0;ch<2;ch++){
+    var d=buf.getChannelData(ch),p=0,q=0;
+    sd=sd*16807%2147483647;
+    var r=sd/2147483647;
+    for(i=0;i<len;i++){
+      sd=sd*16807%2147483647; r=sd/2147483647;
+      var env=Math.pow(1-i/len,decay);
+      var v=(r*2-1)*env;
+      p=p*damp+v*(1-damp);        /* срез верха */
+      q=q*0.72+p*0.28;            /* второй полюс: тёплый хвост */
+      d[i]=q*(i<96?i/96:1);
+    }
+  }
+  return buf;
 }
 
-/* --- «ПО ТЕКСТУ»: настроение главы → звук ---------------------------------
-   Мелодия с флагом dyn живёт вместе с текстом. muTextMood() читает
-   текущую главу (открытый редактор, иначе текущая глава, иначе вся
-   книга) и возвращает ЧЕТЫРЕ шкалы:
-     tone   — тональность настроения: -1 (мрачно) … +1 (светло),
-              по словарям МРАЧНЫХ и СВЕТЛЫХ корней; нежность, эпос
-              и мистика подправляют её в сторону света или глубины;
-     energy — энергия: 0 (тихо, длинные фразы) … 1 (быстро, вскрики,
-              КРИК заглавными) — по длине предложений, восклицаниям,
-              капслоку и словам-порывам против слов-покоя; рубленые
-              тире и многоточия с эпосом поднимают, мистика опускает;
-     tension— тревога: 0 (покой) … 1 (суета, ожидание) — слова-порывы
-              против слов-покоя плюс рубленость речи. Это ОТДЕЛЬНАЯ
-              шкала: тихий текст бывает тревожным, громкий — весёлым;
-     space  — простор: 0 (замкнуто: стены, подвалы) … 1 (открыто:
-              степи, моря, небеса) — ими рисуется эхо.
-   По ним muTextRefresh() пересчитывает ЛАД И РЕГИСТР (шкалу), ТЕМП,
-   СВЕТ (lowpass), ЭХО, ПЛОТНОСТЬ и ручки muTextApply(): вес низа,
-   громкость перкуссии, дрожь тремоло, форшлаги, контраст фраз:
-   звук перекрашивается плавно
-   (setTargetAtTime — без щелчков), а подпись настроения обновляется
-   и в капсуле списка, и в транспорте (#msNowMood). Считаем раз в ~3с
-   во время игры и по input в редакторе (см. хуки внизу файла). */
+/* --- шумовой буфер --------------------------------------------------------- */
+function muNoise(){
+  if(muNoiseBuf)return muNoiseBuf;
+  var sr=muCtx.sampleRate,len=Math.floor(sr*2);
+  muNoiseBuf=muCtx.createBuffer(1,len,sr);
+  var d=muNoiseBuf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  return muNoiseBuf;
+}
+/* шумовой всплеск: длительность, фильтр, громкость */
+function muNoiseBurst(t,dur,freq,q,peak,type,pan){
+  var ctx=muCtx;
+  var s=ctx.createBufferSource(); s.buffer=muNoise(); s.loop=true;
+  var f=ctx.createBiquadFilter(); f.type=type||'bandpass'; f.frequency.value=freq; f.Q.value=q||1;
+  var g=ctx.createGain();
+  s.connect(f); f.connect(g);
+  var out=g;
+  if(pan&&ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}
+  out.connect(muBusPerc);
+  muAD(g.gain,t,dur,peak,Math.min(0.006,dur*0.2),dur);
+  s.start(t,muRnd()*1.5); s.stop(t+dur+0.05);
+  muLiveAdd(s);
+  return out;
+}
+
+/* --- УДАРНЫЕ --------------------------------------------------------------- */
+/* бочка: тон с падением высоты + короткий щелчок.
+   Для спокойной музыки удар мягкий: ниже тон, длиннее хвост, щелчок тихий */
+function muKick(t,vel){
+  var ctx=muCtx;
+  var o=ctx.createOscillator(); o.type='sine';
+  var g=ctx.createGain();
+  o.frequency.setValueAtTime(128,t);
+  o.frequency.exponentialRampToValueAtTime(42,t+0.11);
+  o.connect(g); g.connect(muBusDrum);
+  muAD(g.gain,t,0.44,0.78*vel,0.006,0.4);
+  o.start(t); o.stop(t+0.6); muLiveAdd(o);
+  /* щелчок атаки — глуше и тише */
+  var c=ctx.createBufferSource(); c.buffer=muNoise(); c.loop=true;
+  var cf=ctx.createBiquadFilter(); cf.type='highpass'; cf.frequency.value=1050;
+  var cg=ctx.createGain();
+  c.connect(cf); cf.connect(cg); cg.connect(muBusDrum);
+  muAD(cg.gain,t,0.02,0.09*vel,0.001,0.02);
+  c.start(t,muRnd()); c.stop(t+0.05); muLiveAdd(c);
+  muHit.push(t);
+}
+/* малый барабан: шум + два тона. Тихо и мягко — это шорох, а не удар */
+function muSnare(t,vel){
+  var ctx=muCtx;
+  var n=ctx.createBufferSource(); n.buffer=muNoise(); n.loop=true;
+  var nf=ctx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=1450; nf.Q.value=0.55;
+  var ng=ctx.createGain();
+  n.connect(nf); nf.connect(ng); ng.connect(muBusDrum);
+  muAD(ng.gain,t,0.26,0.3*vel,0.003,0.22);
+  n.start(t,muRnd()); n.stop(t+0.4); muLiveAdd(n);
+  var o1=ctx.createOscillator(); o1.type='triangle'; o1.frequency.setValueAtTime(190,t);
+  o1.frequency.exponentialRampToValueAtTime(138,t+0.11);
+  var g1=ctx.createGain(); o1.connect(g1); g1.connect(muBusDrum);
+  muAD(g1.gain,t,0.15,0.16*vel,0.003,0.13);
+  o1.start(t); o1.stop(t+0.24); muLiveAdd(o1);
+}
+/* хлопок: три быстрых щелчка + хвост — очень тихо, на втором плане */
+function muClap(t,vel){
+  var ctx=muCtx;
+  for(var i=0;i<3;i++){
+    var s=ctx.createBufferSource(); s.buffer=muNoise(); s.loop=true;
+    var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1050+i*150; f.Q.value=1.2;
+    var g=ctx.createGain();
+    s.connect(f); f.connect(g); g.connect(muBusDrum);
+    muAD(g.gain,t+i*0.012,0.06,0.2*vel,0.002,0.05);
+    s.start(t+i*0.012,muRnd()); s.stop(t+i*0.012+0.12); muLiveAdd(s);
+  }
+  var s2=ctx.createBufferSource(); s2.buffer=muNoise(); s2.loop=true;
+  var f2=ctx.createBiquadFilter(); f2.type='bandpass'; f2.frequency.value=1250; f2.Q.value=0.8;
+  var g2=ctx.createGain();
+  s2.connect(f2); f2.connect(g2); g2.connect(muBusDrum);
+  muAD(g2.gain,t+0.022,0.18,0.09*vel,0.005,0.16);
+  s2.start(t+0.022,muRnd()); s2.stop(t+0.32); muLiveAdd(s2);
+}
+/* хэт: шум с крутым срезом — мягкий, без стеклянного звона */
+function muHat(t,vel,open){
+  var dur=open?0.34:0.07;
+  muNoiseBurst(t,dur,6100,0.7,0.2*vel,'highpass',0.12);
+}
+/* шейкер: мягкий шум с атакой */
+function muShaker(t,vel){
+  var ctx=muCtx;
+  var s=ctx.createBufferSource(); s.buffer=muNoise(); s.loop=true;
+  var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=5600; f.Q.value=1.1;
+  var g=ctx.createGain();
+  s.connect(f); f.connect(g); g.connect(muBusPerc);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.14*vel,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.1);
+  s.start(t,muRnd()); s.stop(t+0.16); muLiveAdd(s);
+}
+/* тарелка: длинный шум — как далёкий выдох, а не всплеск */
+function muCrash(t,vel){
+  var ctx=muCtx;
+  var s=ctx.createBufferSource(); s.buffer=muNoise(); s.loop=true;
+  var f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=3500;
+  var g=ctx.createGain();
+  s.connect(f); f.connect(g); g.connect(muBusDrum);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.07*vel,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+2.2);
+  s.start(t,muRnd()); s.stop(t+2.3); muLiveAdd(s);
+}
+/* том: тон с падением */
+function muTom(t,f,vel){
+  var ctx=muCtx;
+  var o=ctx.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(f*1.45,t);
+  o.frequency.exponentialRampToValueAtTime(f,t+0.14);
+  var g=ctx.createGain(); o.connect(g); g.connect(muBusDrum);
+  muAD(g.gain,t,0.36,0.32*vel,0.004,0.3);
+  o.start(t); o.stop(t+0.46); muLiveAdd(o);
+}
+
+/* --- БАС: пила + суб, фильтр с огибающей ---------------------------------- */
+function muVBass(t,f,dur,vel){
+  var ctx=muCtx;
+  var o1=ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=f;
+  var o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*0.5;
+  var sub=ctx.createGain(); sub.gain.value=0.72;
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.Q.value=2.6;
+  flt.frequency.setValueAtTime(Math.min(6000,f*7),t);
+  flt.frequency.exponentialRampToValueAtTime(Math.max(130,f*2.2),t+Math.min(0.4,dur));
+  var g=ctx.createGain();
+  o1.connect(flt); o2.connect(sub); sub.connect(flt); flt.connect(g);
+  g.connect(muBusBass);
+  muADSR(g.gain,t,dur,0.34*vel,0.02,0.2,0.6,0.14);
+  o1.start(t); o2.start(t); o1.stop(t+dur+0.35); o2.stop(t+dur+0.35);
+  muLiveAdd(o1); muLiveAdd(o2);
+}
+/* контрабас: тот же бас, но тише и ниже */
+function muVContr(t,f,dur,vel){
+  var ctx=muCtx;
+  var o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f*0.5;
+  var o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*0.25;
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=380; flt.Q.value=1.4;
+  var g=ctx.createGain();
+  o.connect(flt); o2.connect(flt); flt.connect(g); g.connect(muBusBass);
+  muADSR(g.gain,t,dur,0.25*vel,0.05,0.28,0.7,0.3);
+  o.start(t); o2.start(t); o.stop(t+dur+0.5); o2.stop(t+dur+0.5);
+  muLiveAdd(o); muLiveAdd(o2);
+}
+/* суб-октава: самый глубокий гул */
+function muVSub(t,f,dur,vel){
+  var ctx=muCtx;
+  var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f*0.5;
+  var g=ctx.createGain(); o.connect(g); g.connect(muBusBass);
+  muADSR(g.gain,t,dur,0.24*vel,0.08,0.4,0.8,0.45);
+  o.start(t); o.stop(t+dur+0.7); muLiveAdd(o);
+}
+
+/* --- ПОДЛОЖКА: супер-пила, медленная атака -------------------------------- */
+function muVPad(t,f,dur,vel){
+  var ctx=muCtx;
+  var dets=[0,-7,6,-11,13];
+  var g=ctx.createGain();
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=1150; flt.Q.value=0.7;
+  var lfo=ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=0.06+muRnd()*0.05;
+  var lg=ctx.createGain(); lg.gain.value=180;
+  lfo.connect(lg); lg.connect(flt.frequency); lfo.start(t); lfo.stop(t+dur+2.4); muLiveAdd(lfo);
+  for(var i=0;i<dets.length;i++){
+    var o=ctx.createOscillator(); o.type='sawtooth';
+    o.frequency.value=f; o.detune.value=dets[i];
+    var og=ctx.createGain(); og.gain.value=0.16;
+    o.connect(og); og.connect(flt);
+    o.start(t); o.stop(t+dur+2.4); muLiveAdd(o);
+  }
+  flt.connect(g);
+  var out=g;
+  if(ctx.createStereoPanner){
+    var p=ctx.createStereoPanner(); p.pan.value=muRndR(-0.22,0.22);
+    g.connect(p); out=p;
+  }
+  out.connect(muBusChord);
+  if(muChorus)out.connect(muChorus);
+  muADSR(g.gain,t,dur,0.23*vel,0.9,0.5,0.82,1.7);
+}
+/* СТРУННЫЕ: пила+треугольник, вибрато, дыхание смычка */
+function muVStrings(t,f,dur,vel){
+  var ctx=muCtx;
+  var g=ctx.createGain();
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=1900; flt.Q.value=0.9;
+  var vib=ctx.createOscillator(); vib.type='sine'; vib.frequency.value=4.4;
+  var vg=ctx.createGain(); vg.gain.value=4.5;
+  vib.connect(vg); vib.start(t); vib.stop(t+dur+1.4); muLiveAdd(vib);
+  var types=['sawtooth','triangle','sawtooth'],dets=[0,-9,8];
+  for(var i=0;i<3;i++){
+    var o=ctx.createOscillator(); o.type=types[i]; o.frequency.value=f; o.detune.value=dets[i];
+    vg.connect(o.detune);
+    var og=ctx.createGain(); og.gain.value=i===2?0.1:0.19;
+    o.connect(og); og.connect(flt);
+    o.start(t); o.stop(t+dur+1.4); muLiveAdd(o);
+  }
+  flt.connect(g);
+  var out=g;
+  if(ctx.createStereoPanner){
+    var p=ctx.createStereoPanner(); p.pan.value=muRndR(-0.32,0.32);
+    g.connect(p); out=p;
+  }
+  out.connect(muBusChord);
+  muADSR(g.gain,t,dur,0.21*vel,0.5,0.35,0.8,1.2);
+}
+/* ТРЕМОЛО: тихие дрожащие струны (напряжение) */
+function muVTrem(t,f,dur,vel){
+  var ctx=muCtx;
+  var g=ctx.createGain();
+  var lfo=ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=9.5;
+  var lg=ctx.createGain(); lg.gain.value=0.45;
+  lfo.connect(lg); lfo.start(t); lfo.stop(t+dur+0.8); muLiveAdd(lfo);
+  var o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=-6;
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=2000;
+  var og=ctx.createGain(); og.gain.value=0.5;
+  lfo.connect(og.gain);
+  o.connect(og); og.connect(flt); flt.connect(g); g.connect(muBusChord);
+  muADSR(g.gain,t,dur,0.11*vel,0.2,0.25,0.6,0.6);
+}
+/* АРФА: щипок (Karplus-Strong), считаем прямо в буфер — честная физика */
+var muKS={};
+function muPluckBuf(f,dur){
+  var sr=muCtx.sampleRate;
+  var key=Math.round(f)+'_'+Math.round(dur*100);
+  if(muKS[key])return muKS[key];
+  var N=Math.max(2,Math.round(sr/f));
+  var len=Math.floor(sr*dur);
+  var buf=muCtx.createBuffer(1,len,sr);
+  var d=buf.getChannelData(0);
+  var rnd=Math.round(f*7.13);
+  for(var i=0;i<N;i++){
+    rnd=(Math.imul(rnd,1664525)+1013904223)>>>0;
+    d[i]=(rnd/4294967296)*2-1;
+  }
+  var idx=0,prev=0;
+  for(i=N;i<len;i++){
+    var cur=d[i-N];
+    var v=(cur+prev)*0.5*0.997;
+    d[i]=v; prev=cur;
+    idx++;
+  }
+  muKS[key]=buf;
+  return buf;
+}
+function muVPluck(t,f,dur,vel){
+  var ctx=muCtx;
+  var s=ctx.createBufferSource(); s.buffer=muPluckBuf(f,dur+0.3);
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=2500;
+  var g=ctx.createGain();
+  s.connect(flt); flt.connect(g);
+  var out=g;
+  if(ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=muRndR(-0.38,0.38);g.connect(p);out=p}
+  out.connect(muBusArp);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.26*vel,t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur*1.15);
+  s.start(t); s.stop(t+dur+0.15); muLiveAdd(s);
+}
+/* КОЛОКОЛ: FM, стеклянный перелив — тихий и долгий */
+function muVBell(t,f,dur,vel){
+  var ctx=muCtx;
+  var car=ctx.createOscillator(); car.type='sine'; car.frequency.value=f;
+  var mod=ctx.createOscillator(); mod.type='sine'; mod.frequency.value=f*3.51;
+  var mg=ctx.createGain();
+  mg.gain.setValueAtTime(f*4.2,t);
+  mg.gain.exponentialRampToValueAtTime(f*0.1,t+Math.min(0.7,dur));
+  mod.connect(mg); mg.connect(car.frequency);
+  var g=ctx.createGain();
+  car.connect(g);
+  var out=g;
+  if(ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=muRndR(-0.42,0.42);g.connect(p);out=p}
+  out.connect(muBusAir);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.2*vel,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur*1.2);
+  car.start(t); mod.start(t); car.stop(t+dur+0.3); mod.stop(t+dur+0.3);
+  muLiveAdd(car); muLiveAdd(mod);
+}
+/* ЛИД: тёплый поющий голос — треугольник с синусом, мягкий фильтр и
+   вибрато, которое «раскрывается» на длинных нотах (живое исполнение) */
+function muVLead(t,f,dur,vel){
+  var ctx=muCtx;
+  var o1=ctx.createOscillator(); o1.type='triangle'; o1.frequency.value=f;
+  o1.detune.value=muRndR(-4,4);              /* живой строй, не «синтезатор» */
+  var o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f; o2.detune.value=6+muRndR(-4,4);
+  var og2=ctx.createGain(); og2.gain.value=0.3;
+  var flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.Q.value=2.1;
+  /* дыхание фразы: к кульминации голос чуть светлее, к концу — теплее */
+  var top=Math.min(muToneLP*1.25,Math.max(900,f*9))*muLeadOpen;
+  var bot=Math.min(muToneLP*0.7,Math.max(380,f*3.4))*Math.max(0.86,muLeadOpen);
+  flt.frequency.setValueAtTime(top,t);
+  flt.frequency.exponentialRampToValueAtTime(bot,t+Math.min(0.45,dur));
+  /* вибрато: сначала чистая нота, потом голос «дрожит» */
+  var vib=ctx.createOscillator(); vib.type='sine'; vib.frequency.value=4.7;
+  var vg=ctx.createGain();
+  vg.gain.setValueAtTime(0,t);
+  vg.gain.linearRampToValueAtTime(dur>0.55?4:0,t+Math.min(0.6,dur*0.7));
+  vib.connect(vg); vg.connect(o1.detune); vg.connect(o2.detune);
+  vib.start(t); vib.stop(t+dur+0.6); muLiveAdd(vib);
+  var g=ctx.createGain();
+  o1.connect(flt); o2.connect(og2); og2.connect(flt); flt.connect(g);
+  var out=g;
+  if(ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=muRndR(-0.14,0.14);g.connect(p);out=p}
+  out.connect(muBusLead);
+  muADSR(g.gain,t,dur,0.34*vel,0.06,0.22,0.74,0.45);
+  o1.start(t); o2.start(t); o1.stop(t+dur+0.8); o2.stop(t+dur+0.8);
+  muLiveAdd(o1); muLiveAdd(o2);
+}
+/* ОРГАН: аддитивные гармоники (мягкий «присут» в миксе) */
+function muVOrgan(t,f,dur,vel){
+  var ctx=muCtx;
+  var g=ctx.createGain();
+  var parts=[[1,0.5],[2,0.2],[3,0.1],[4,0.05]];
+  for(var i=0;i<parts.length;i++){
+    var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f*parts[i][0];
+    o.detune.value=(i%2?4:-4);
+    var og=ctx.createGain(); og.gain.value=parts[i][1];
+    o.connect(og); og.connect(g);
+    o.start(t); o.stop(t+dur+0.4); muLiveAdd(o);
+  }
+  g.connect(muBusChord);
+  muADSR(g.gain,t,dur,0.11*vel,0.14,0.25,0.72,0.4);
+}
+/* ВОЗДУХ: тихие «искры»-колокольчики */
+function muVSpark(t,f,vel){
+  muVBell(t,f,1.4,vel*0.42);
+}
+
+/* --- ГАРМОНИЯ -------------------------------------------------------------
+   Ступень аккорда (0..6) → набор полу-тонов. Аккорды с септимой: они звучат
+   теплее и «человечнее» трезвучий, а лишней жёсткости не добавляют.
+     maj — мажорный (I–vi–IV–V), min — минорный (i–VI–III–VII),
+     neu — неустойчивый (дорийский: i–iv–VI–VII). */
+var MU_QUAL={
+  maj:[[0,4,7,11],[2,5,9,12],[4,7,11,14],[5,9,12,16],[7,11,14,17],[9,12,16,19],[11,14,17,21]],
+  min:[[0,3,7,10],[2,5,8,12],[3,7,10,14],[5,8,12,15],[7,10,14,17],[8,12,15,19],[10,14,17,21]],
+  neu:[[0,3,7,10],[2,5,9,12],[3,7,10,14],[5,9,12,16],[7,10,14,17],[9,12,16,19],[10,14,17,21]]
+};
+function muModeOf(tr){
+  var tn=muToneOf(tr.sc);
+  return (tn>=0.25?'maj':(tn<=-0.25?'min':'neu'));
+}
+/* аккорд такта: ступень, полутоны, тоника */
+function muChordAt(tr,bar,secName){
+  var mode=muModeOf(tr);
+  var prog=MU_PROG[mode]||MU_PROG.neu;
+  var deg=prog[bar%prog.length];
+  /* припев — подъём на терцию (своя тональность), бридж — на сексту */
+  if(secName==='chorus')deg=(deg+2)%7;
+  else if(secName==='bridge')deg=(deg+5)%7;
+  /* перед кадансом — доминантная секунда (напряжение) */
+  var q=MU_QUAL[mode][deg];
+  return {deg:deg,q:q,mode:mode};
+}
+/* ступень аккорда → частота (с учётом тоники трека) */
+function muFreqOf(tr,deg){
+  var sc=tr.sc,root=sc[0];
+  var semi=Math.round(12*Math.log(sc[Math.min(deg,sc.length-1)]/root)/Math.LN2);
+  if(!isFinite(semi))semi=0;
+  var oct=Math.floor(deg/sc.length);
+  return root*Math.pow(2,(semi+12*oct)/12);
+}
+/* аккорд → набор частот (инверсия по принципу наименьшего движения).
+   Аккорд из четырёх нот перебираем по всем обращениям: голоса ведут себя
+   плавно, без скачков, а слишком высокие позиции штрафуем — звук остаётся
+   в тёплой середине, где ему место */
+function muVoiceChord(tr,ch){
+  var root=tr.sc[0],n=ch.q.length,i,k;
+  /* настоящая тоника аккорда (а не нижний голос обращения): по ней
+     считаются бас и суб-октава, поэтому низ всегда стоит на месте */
+  ch.rootFreq=root*Math.pow(2,ch.q[0]/12);
+  var cur=ch.q.map(function(s){return root*Math.pow(2,s/12)});
+  var cands=[cur.slice()];
+  for(k=1;k<n;k++){
+    cur=cur.slice();
+    cur[0]*=2;
+    cur.sort(function(a,b){return a-b});
+    cands.push(cur.slice());
+  }
+  if(!muChordPrev)return cands[0];
+  var best=cands[0],bd=1e9;
+  for(var c=0;c<cands.length;c++){
+    var d=0;
+    for(i=0;i<cands[c].length;i++){
+      var b=1e9;
+      for(var j=0;j<muChordPrev.length;j++){
+        var dd=Math.abs(Math.log(cands[c][i]/muChordPrev[j])/Math.LN2);
+        if(dd<b)b=dd;
+      }
+      d+=b;
+      if(cands[c][i]>root*4.5)d+=Math.log(cands[c][i]/(root*4.5))/Math.LN2*2;
+    }
+    if(d<bd){bd=d;best=cands[c]}
+  }
+  muChordPrev=best.slice();
+  return best;
+}
+/* ближайшая ступень лада к полу-тону аккорда */
+function muDegNear(tr,semi){
+  var sc=tr.sc,root=sc[0],best=0,bd=99,i,s;
+  for(i=0;i<sc.length;i++){
+    s=Math.round(12*Math.log(sc[i]/root)/Math.LN2)%12;
+    var d=Math.abs(((s-semi)%12+12)%12);
+    d=Math.min(d,12-d);
+    if(d<bd){bd=d;best=i}
+  }
+  return best;
+}
+
+/* --- АРАНЖИРОВКА: секции ---------------------------------------------------
+   Спокойная форма: ударные только в припеве звучат плотнее, в остальном —
+   редкий пульс. Так музыка дышит, а не давит. */
+var MU_PLAN=['intro','a','a','b','chorus','a','b','chorus','outro'];
+var MU_SEC={
+  intro :{bars:2,drums:0,bass:.5,chord:.85,arp:0,lead:.9,air:.6,open:.5,prog:0},
+  a     :{bars:4,drums:1,bass:.9,chord:1,arp:.5,lead:1,air:.9,open:.72,prog:0},
+  b     :{bars:4,drums:1,bass:1,chord:1,arp:.8,lead:1,air:1,open:.85,prog:1},
+  chorus:{bars:4,drums:2,bass:1,chord:1,arp:.9,lead:1,air:1,open:1,prog:2},
+  bridge:{bars:4,drums:0,bass:.9,chord:1,arp:.6,lead:.9,air:1,open:.66,prog:3},
+  outro :{bars:2,drums:0,bass:.4,chord:.8,arp:0,lead:.8,air:.6,open:.45,prog:0}
+};
+function muSecName(){
+  return MU_PLAN[muSecIx%MU_PLAN.length];
+}
+function muSecInfo(){
+  return MU_SEC[muSecName()]||MU_SEC.a;
+}
+/* ударные трека: какая установка играет. Пороги подняты — даже «резвые»
+   треки получают мягкую установку, а не барабанную дрожь */
+function muKitOf(tr){
+  var e=(tr._e!=null?tr._e:0.5);
+  var kick=e>0.8?'four':(e>0.62?'break':(e>0.42?'half':'sparse'));
+  var snare=e>0.52;
+  var hat=e>0.68?'16':(e>0.4?'8':null);
+  var shaker=e>0.58;
+  return {kick:kick,snare:snare,hat:hat,shaker:shaker,fill:e>0.66};
+}
+var MU_KICKPAT={
+  four:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+  break:[1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0],
+  half:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+  sparse:[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]
+};
+/* «вдох» на стыке секций: тихий шумовой подъём вместо резкого райзера */
+function muRiser(t,len,vel){
+  var ctx=muCtx;
+  var s=ctx.createBufferSource(); s.buffer=muNoise(); s.loop=true;
+  var f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.1;
+  f.frequency.setValueAtTime(280,t);
+  f.frequency.linearRampToValueAtTime(1700,t+len);
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.045*vel,t+len*0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  s.connect(f); f.connect(g); g.connect(muBusAir);
+  s.start(t,muRnd()); s.stop(t+len+0.05); muLiveAdd(s);
+}
+
+/* --- МЕЛОДИЯ --------------------------------------------------------------- */
+/* какая ступень звучит на этом шаге */
+function muMelodyDeg(tr,step,ch){
+  var sc=tr.sc,n=sc.length,i;
+  var pat=tr.pattern;
+  var deg=0;
+  if(pat==='seq'){
+    var ph=(muSecName()==='chorus'&&tr.seqC)?tr.seqC:((muSecName()==='b'&&tr.seqB)?tr.seqB:tr.seq);
+    if(!ph)ph=tr.seq||[0,1,2,3,4,3,2,1];
+    deg=ph[muSeqN%ph.length]; muSeqN++;
+  }else if(pat==='motif'){
+    var mot=tr.mot||[0,1,2,1];
+    var sh=(tr.shift&&tr.shift.length)?tr.shift[muMotN%tr.shift.length]:0;
+    deg=mot[muMotN%mot.length]+sh; muMotN++;
+  }else if(pat==='arp'){
+    var tones=ch.freqs||muVoiceChord(tr,ch);
+    var iv=tones[(step>>1)%tones.length];
+    return muDegNear(tr,Math.round(12*Math.log(iv/tr.sc[0])/Math.LN2));
+  }else if(pat==='wave'){
+    var wl=tr.wlen||6;
+    deg=Math.round((1-Math.cos(2*Math.PI*(step%(wl*2))/(wl*2)))*4);
+  }else if(pat==='flow'){
+    var zone=Math.round((1-Math.cos(2*Math.PI*(muFlN%(64*2))/(64*2)))*3);
+    deg=muLeap?zone+1:zone;
+    deg=clamp(deg,0,n-1);
+    if(muRnd()<0.12){muLeap=!muLeap}
+    muFlN++;
+  }else if(pat==='zig'){
+    var zv=tr.zv||3;
+    deg=((step%(zv*2))<zv)?0:zv;
+  }else if(pat==='ostinato'){
+    var ost=tr.ost||[0,2,4,2];
+    deg=ost[muOstN%ost.length]; muOstN++;
+  }else{
+    deg=(step*2)%n;
+  }
+  /* на сильных долях тянемся к аккорду: так мелодия и гармония не спорят */
+  if(step%4===0&&ch&&ch.q){
+    var semi=ch.q[step%3];
+    deg=muDegNear(tr,semi);
+  }
+  return clamp(deg,0,n-1);
+}
+/* частота ступени с октавой */
+function muMelFreq(tr,deg,step){
+  var f=muFreqOf(tr,deg);
+  if(tr.oct&&step%8===0)f*=2;
+  /* мелодия не должна улетать: держим в двух октавах от тоники */
+  var root=tr.sc[0];
+  while(f>root*4.2)f/=2;
+  while(f<root*1.05)f*=2;
+  return f;
+}
+
+/* --- ГРАФ ------------------------------------------------------------------ */
+function muEnsureGraph(){
+  var ctx=muCtx;
+  /* мастер: лёгкая сатурация → мягкий лимитер → тёплый наклон → выход.
+     Меньше сатурации и мягче компрессор: динамика сохраняется, а не
+     сплющивается в ровную стену */
+  muMaster=ctx.createGain(); muMaster.gain.value=0;
+  muSat=ctx.createWaveShaper(); muSat.curve=muSatCurve(1.15); muSat.oversample='2x';
+  muComp=ctx.createDynamicsCompressor();
+  muComp.threshold.value=-16; muComp.knee.value=20; muComp.ratio.value=3.2;
+  muComp.attack.value=0.014; muComp.release.value=0.45;
+  muTilt=ctx.createBiquadFilter(); muTilt.type='highshelf'; muTilt.frequency.value=2700; muTilt.gain.value=0.6;
+  muMaster.connect(muSat); muSat.connect(muComp); muComp.connect(muTilt); muTilt.connect(ctx.destination);
+
+  /* ЗАЛ: свой импульс, длинный и тёмный — музыка звучит в большом
+     помещении; предзадержка отделяет голос от хвоста */
+  muVerbA=ctx.createConvolver(); muVerbA.buffer=muMakeIR(4.6,2.0,0.5,13);
+  muVerbB=ctx.createConvolver(); muVerbB.buffer=muMakeIR(2.4,2.6,0.68,29);
+  muVerbPre=ctx.createDelay(0.5); muVerbPre.delayTime.value=0.042;
+  var vhp=ctx.createBiquadFilter(); vhp.type='highpass'; vhp.frequency.value=170;
+  var vlp=ctx.createBiquadFilter(); vlp.type='lowpass'; vlp.frequency.value=5400;
+  muVerbOut=ctx.createGain(); muVerbOut.gain.value=0.95;
+  muVerbSend=ctx.createGain(); muVerbSend.gain.value=0.5;
+  muVerbSend.connect(muVerbPre); muVerbPre.connect(vhp);
+  vhp.connect(muVerbA); vhp.connect(muVerbB);
+  muVerbA.connect(vlp); muVerbB.connect(vlp); vlp.connect(muVerbOut); muVerbOut.connect(muMaster);
+
+  /* ЭХО «пинг-понг»: отражения идут слева направо; мягче и короче, чем
+     раньше — эхо поддерживает фразу, но не превращается в кашу */
+  muDelayL=ctx.createDelay(2); muDelayR=ctx.createDelay(2);
+  var dfb=ctx.createBiquadFilter(); dfb.type='lowpass'; dfb.frequency.value=2300;
+  var dhp=ctx.createBiquadFilter(); dhp.type='highpass'; dhp.frequency.value=320;
+  muDelayFb=ctx.createGain(); muDelayFb.gain.value=0.3;
+  muDelaySend=ctx.createGain(); muDelaySend.gain.value=0.35;
+  muDelaySend.connect(muDelayL);
+  muDelayL.connect(dhp); dhp.connect(dfb); dfb.connect(muDelayFb); muDelayFb.connect(muDelayR);
+  muDelayR.connect(dhp);
+  var pL=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  var pR=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  if(pL){pL.pan.value=-0.6;pR.pan.value=0.6;muDelayL.connect(pL);pL.connect(muMaster);muDelayR.connect(pR);pR.connect(muMaster)}
+  else{muDelayL.connect(muMaster);muDelayR.connect(muMaster)}
+
+  /* ХОРУС: две короткие задержки, медленно плывущие */
+  muChorus=ctx.createGain(); muChorus.gain.value=0.45;
+  var cA=ctx.createDelay(0.1),cB=ctx.createDelay(0.1);
+  cA.delayTime.value=0.013;cB.delayTime.value=0.021;
+  var cLA=ctx.createOscillator(),cLB=ctx.createOscillator();
+  cLA.frequency.value=0.21;cLB.frequency.value=0.13;
+  var cDA=ctx.createGain(),cDB=ctx.createGain();
+  cDA.gain.value=0.0026;cDB.gain.value=0.0035;
+  cLA.connect(cDA);cDA.connect(cA.delayTime);
+  cLB.connect(cDB);cDB.connect(cB.delayTime);
+  cLA.start(0);cLB.start(0);
+  muChorus.connect(cA);muChorus.connect(cB);
+  var cPA=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  var cPB=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  if(cPA){cPA.pan.value=-0.62;cPB.pan.value=0.62;cA.connect(cPA);cPA.connect(muMaster);cB.connect(cPB);cPB.connect(muMaster)}
+  else{cA.connect(muMaster);cB.connect(muMaster)}
+
+  /* ШИНЫ */
+  function bus(gain,sendVerb,sendDelay){
+    var g=ctx.createGain(); g.gain.value=gain; g.connect(muMaster);
+    if(sendVerb){var v=ctx.createGain();v.gain.value=sendVerb;g.connect(v);v.connect(muVerbSend)}
+    if(sendDelay){var d=ctx.createGain();d.gain.value=sendDelay;g.connect(d);d.connect(muDelaySend)}
+    return g;
+  }
+  muBusDrum=bus(1,0.12,0);
+  muBusBass=bus(1,0.02,0);
+  muBusChord=bus(1,0.42,0.14);
+  muBusLead=bus(1,0.38,0.3);
+  muBusArp=bus(1,0.34,0.24);
+  muBusAir=bus(1,0.52,0.32);
+  muBusPerc=bus(1,0.24,0.1);
+  /* «покачивание» низа: бас и подложка чуть приседают на каждый удар */
+  muBusBassGain=ctx.createGain(); muBusBassGain.gain.value=1;
+  muBusBassGain.connect(muBusBass);
+  muBusDrumGain=ctx.createGain(); muBusDrumGain.gain.value=1;
+  muBusDrumGain.connect(muBusDrum);
+}
+
+
+
 var MU_MT={
   dark:['тьм','мрак','мёртв','мертв','смерт','кров','страх','ужас','боль','тоск',
         'слёз','слез','крик','ненавист','холод','тень','ноч','темн','жутк','кошмар',
@@ -713,6 +1180,18 @@ function muToneOf(sc){
   for(var k in MU_TONE) if(MU_SC[k]===sc) return MU_TONE[k];
   return 0;
 }
+
+/* --- ГАРМОНИЧЕСКИЙ ПЛАН: музыка идёт по аккордам, а не по одной тонике ----
+   Четыре такта по 16 шагов — четыре аккорда. Ступени берём из лада трека,
+   поэтому план сам подстраивается под мажор, минор и лады. Раз в ~8 тактов
+   (128 шагов) начинается новая СЕКЦИЯ: третья поднимает всё на терцию,
+   четвёртая играет чуть ярче — бесконечный трек не стоит на месте.
+   Подложка, струнные, бас и контрабас берут ноты аккорда; мелодия на
+   сильных долях мягко тянется к аккордовым тонам — созвучие без стены. */
+var MU_PROG={maj:[0,5,3,4],min:[0,5,2,6],neu:[0,3,5,6]};
+
+
+
 /* характер рисунка: энергия (0 тихо … 1 резво) — по темпу, форме и плотности */
 function muEnergyOf(tr){
   var e=0.5+((0.42-(tr.step||0.42))*1.7);
@@ -774,6 +1253,7 @@ function muTextApply(m){
   var K=['sc','pattern','seq','seqB','seqC','mot','shift','ost','wlen','zv','orn','oct',
          'wave','lp','echo','step','dens'];
   for(i=0;i<K.length;i++){k=K[i];tr[k]=a[k]}
+  tr._prog=null;                          /* лад сменился — план аккордов заново */
   tr.rhy=(b&&b.rhy)?b.rhy:(a.rhy||null);
   tr.gate=(b&&b.gate)?b.gate:(a.gate||null);
   /* РОЛИ СМЕСИ — каждый участник слышен: у мелодических форм ритм
@@ -845,11 +1325,12 @@ function muTextApply(m){
   if(tr.tw)tr.tw=clamp(Math.round(((tr.tw||1)+(tn-0.5)*0.5)*100)/100,0.2,1.2);
   /* правка под сам текст: темп — энергия и тревога, свет — тональность и
      нерв (тревожный свет мутнее), плотность — энергия и тревога */
-  tr.step=clamp(Math.round((tr.step-(m.e-0.5)*0.07-(tn-0.5)*0.05)*100)/100,0.24,0.62);
+  tr.step=clamp(Math.round((tr.step-(m.e-0.5)*0.05-(tn-0.5)*0.04)*100)/100,0.3,0.62);
   tr.lp=clamp(Math.round((tr.lp||2300)+m.t*240-(tn-0.5)*300),850,3800);
-  tr.dens=clamp(Math.round(((tr.dens||1.7)+(m.e-0.5)*0.3+(tn-0.5)*0.15)*100)/100,1.3,2);
+  tr.dens=clamp(Math.round(((tr.dens||1.7)+(m.e-0.5)*0.2+(tn-0.5)*0.1)*100)/100,1.1,1.6);
   /* ЭХО — голос ПРОСТРАНСТВА текста: просторные и мистические образы
      открыты и зовут, замкнутые — сухие и близкие; мрачное чуть эхает */
+  tr._e=muEnergyOf(tr); tr._n=muNervOf(tr);
   tr.echo=clamp(Math.round(((a.echo!=null?a.echo:0.4)+(sp-0.5)*0.32+(m.t<0?0.05:0)+(m.myst?0.08:0))*100)/100,0.12,0.78);
   /* ВОЗДУХ — искры-колокольчики: свет и загадочность звучат ярче */
   tr.air=clamp(Math.round(((m.t>0.25?0.52:0.42)+(m.myst?0.14:0)+(sp-0.5)*0.1)*100)/100,0.3,0.75);
@@ -912,433 +1393,225 @@ function muTextRefresh(){
   muTextApply(mix); muTextNext=null;
 }
 
-/* живые осцилляторы — чтобы на паузе остановить всё, что запланировано */
-function muTrack(o){
-  muLive.push(o);
-  o.onended=function(){
-    for(var i=0;i<muLive.length;i++) if(muLive[i]===o){muLive.splice(i,1);break}
-  };
+
+
+/* фразы и их сила: музыка говорит фразами, а не ровной стеной.
+   Контраст большой (0.2 против 1.0) — тихие фразы почти шёпот, яркие
+   звучат в полный голос; именно на этом контрасте слышна эмоция */
+var MU_PHRASE=[0.92,0.2,0.58,0.26,1,0.22,0.5,0.3,0.88,0.2,0.66,0.28,0.94,0.34,0.54,0.38];
+var MU_DYN=[0.74,0.88,1,0.82,0.7,0.92,0.8,1];
+
+/* --- ЗВУКОВОЙ ПОРТРЕТ ТРЕКА: свет, эхо, объём ----------------------------- */
+function muApplyTone(){
+  if(!muCtx||!muMaster)return;
+  var tr=muTr(),t=muNow();
+  /* «портрет» трека: свет фильтра и форма голоса */
+  muToneLP=tr.lp||2300;
+  muWave=tr.wave||'sawtooth';
+  var echo=(tr.echo!=null?tr.echo:0.4);
+  /* баланс спокойного микса: аккорды — основа, лид поёт поверх, воздух
+     только мерцает; переходы плавные, чтобы смена «портрета» не щёлкала */
+  if(muBusChord)muBusChord.gain.setTargetAtTime(0.98,t,1.1);
+  if(muBusLead)muBusLead.gain.setTargetAtTime(0.86,t,1.1);
+  if(muBusAir)muBusAir.gain.setTargetAtTime((tr.air||0.42)*0.9,t,1.1);
+  if(muVerbSend)muVerbSend.gain.setTargetAtTime(0.4+echo*0.45,t,1.1);
+  if(muDelaySend)muDelaySend.gain.setTargetAtTime(echo*0.75,t,1.1);
+  /* эхо в ТАКТ: отражение ложится в ритм (пунктирная восьмая) */
+  var st=tr.step||0.4;
+  if(muDelayL){muDelayL.delayTime.setTargetAtTime(Math.min(1.4,st*1.5),t,0.5);muDelayR.delayTime.setTargetAtTime(Math.min(1.4,st*2.5),t,0.5)}
+  if(muVerbPre)muVerbPre.delayTime.setTargetAtTime(Math.min(0.12,st*0.12),t,0.7);
 }
 
-/* панорама голоса: пара расстроенных осцилляторов расходится по сторонам
-   — звук шире и объёмнее; если браузер не умеет панораму, всё идёт как
-   раньше (в центр) */
-function muPan(x,v){
-  if(!muCtx.createStereoPanner)return x;
-  var pn=muCtx.createStereoPanner(); pn.pan.value=v;
-  x.connect(pn); return pn;
-}
-
-/* --- движение по шкале: характер мелодии --------------------------------- */
-function muMoveIdx(tr){
-  var len=tr.sc.length,mid=(len-1)/2;
-  if(tr.pattern==='flow'){
-    /* мелодичное блуждание (стиль «Утра»): в основном по ступени, прыжки
-       редки и сглаживаются шагом назад. Новое: арка фразы — «зона
-       комфорта» внутри 16-нотной фразы ползёт по синусоиде вверх-вниз,
-       фраза читается как подъём и спуск, а не случайное движение */
-    muFlN++;
-    var arch=Math.sin((muFlN%16)/16*6.2831853)*1.7;  /* -1.7..1.7 ступени */
-    if(muLeap){
-      muIdx-=muDir; muLeap=false;                  /* после скачка — шаг назад */
-    }else{
-      var r=Math.random(),d;
-      if(r<0.08){ d=muDir*2; muLeap=true; }        /* редкий скачок */
-      else if(muIdx>mid+arch+1.2) d=-1;            /* выше зоны — спуск */
-      else if(muIdx<mid+arch-1.2) d=1;             /* ниже зоны — подъём */
-      else d=(r<0.55?-1:1);                        /* внутри зоны — гуляем */
-      muDir=(d>0?1:-1);
-      muIdx+=d;
-    }
-  }else if(tr.pattern==='seq'){
-    /* форма фраз A-A-B-C: основной мотив (12 нот), его повтор, затем
-       полноценные варианты фраз seqB и seqC — каждая фраза другая,
-       но родственная (тот же характер, другие ходы). Фаза: первая нота
-       счётчика — позиция 0, границы фраз совпадают с границами нот */
-    var s=tr.seq,sl=s.length;
-    muSeqN++;
-    var k=muSeqN-1,rep=(k/sl)|0,pos=k%sl,ph=rep%4;
-    var arr=s;
-    if(ph===2&&tr.seqB)arr=tr.seqB;
-    else if(ph===3&&tr.seqC)arr=tr.seqC;
-    muIdx=arr[pos%arr.length];
-  }else if(tr.pattern==='motif'){
-    /* мотив-последование: короткая ячейка (mot) повторяется по кругу,
-       каждый повтор сдвигается по ступени (shift) — «мотив шагает»
-       вниз или вверх, как в настоящей теме */
-    var mo=tr.mot||[0,1,3,2],sh=tr.shift||[0,-1];
-    muMotN++;
-    var mrep=(muMotN/mo.length)|0,mpos=muMotN%mo.length;
-    muIdx=4+mo[mpos]+sh[mrep%sh.length];
-  }else if(tr.pattern==='arp'){
-    /* арпеджио: ровно вверх до верха, ровно вниз */
-    muIdx+=muDir;
-    if(muIdx>=len-1){muIdx=len-1;muDir=-1}
-    else if(muIdx<=0){muIdx=0;muDir=1}
-  }else if(tr.pattern==='wave'){
-    /* волна: плавный подъём/спуск, длина волны фиксирована треком */
-    muIdx+=muDir;
-    if(muIdx>=Math.min(len-1,tr.wlen||6)){muDir=-1}
-    else if(muIdx<=1){muDir=1}
-  }else if(tr.pattern==='zig'){
-    /* зигзаг по края шкалы: шаг zv ступеней */
-    var v=tr.zv||2;
-    muIdx+=muDir*v;
-    if(muIdx>=len-1){muIdx=len-1;muDir=-1}
-    else if(muIdx<=0){muIdx=0;muDir=1}
-  }else if(tr.pattern==='ostinato'){
-    /* остинато: повторяющийся рифф по ступеням шкалы */
-    var ost=tr.ost||[0,2,4,2,3,2,1,0];
-    muOstN++;
-    muIdx=ost[muOstN%ost.length];
-  }
-  if(muIdx<0)muIdx=0;
-  if(muIdx>=len)muIdx=len-1;
-}
-
-/* --- искры-колокольчики: тихие звоны ДВЕ октавы выше (+ квинта) -----------
-   Длинное затухание, яркая шина muAir (без lowpass) и в эхо — дают
-   мелодии воздух, «свет» и атмосферу; чаще на сильных долях */
-function muSpark(f,t){
-  var a=f*4; if(a>4600)a=4600;                  /* две октавы вверх, но не писк */
-  var b=a*1.4983; if(b>6600)b=0;                 /* квинта сверху, если не слишком */
-  function bell(fr,g,dl){
-    if(fr<=0)return;
-    var o=muCtx.createOscillator(),gn=muCtx.createGain();
-    o.type='sine'; o.frequency.value=fr;
-    gn.gain.setValueAtTime(0.0001,t);
-    gn.gain.exponentialRampToValueAtTime(g,t+0.014);
-    gn.gain.exponentialRampToValueAtTime(0.0001,t+dl);
-    o.connect(gn); gn.connect(muAir);
-    o.start(t); o.stop(t+dl+0.05); muTrack(o);
-  }
-  bell(a,0.03,2.2);
-  if(b)bell(b,0.017,2.7);
-}
-
-/* --- одна нота мелодии (акцент: сильная доля — громче и длиннее) ---------
-   acc — акцент доли (0..1 из MU_PHRASE); orn — форшлаг: быстрая
-   соседняя нота перед главной (украшение сильной доли) */
-function muNotePlay(t,acc,orn){
-  var tr=muTr(),sc=tr.sc;
-  /* ЖИВОЕ ИСПОЛНЕНИЕ: микро-сдвиг начала (±6 мс) — ноты приходят не
-     как метроном, фраза звучит сыгранной, а не набранной */
-  t+=(Math.random()-0.5)*0.012;
-  muMoveIdx(tr);
-  var f=sc[muIdx];
-  if(acc==null)acc=0.7;
-  /* длительности: legato — ноты длиннее шага сетки и перекрываются;
-     акцент делает сильную долю длиннее, слабую — короче (фразировка) */
-  var dur;
-  if(tr.pattern==='arp')       dur=1.4;
-  else if(tr.pattern==='wave') dur=4.4;
-  else if(tr.pattern==='ostinato')dur=1.9;
-  else if(tr.pattern==='zig')  dur=1.6;
-  else                         dur=2.6;              /* flow/seq/motif — мелодия */
-  dur=dur*(0.55+acc*0.9);
-  var g0=(0.06+acc*0.08)*(0.94+Math.random()*0.12);  /* акцент + живая сила ноты */
-  function one(freq,g,tt,dd,vib){
-    /* гудение: два расстроенных осциллятора (биение 6 центов — живой
-       гул) и тихая суб-октава как основание. Атака ЛИНЕЙНАЯ (мягкий
-       вход, без щелчка), хвост на 12% длиннее ноты — нота не обрывается,
-       а дословно «допевает». На длинных сильных нотах — вибрато (LFO
-       5.2 Гц, глубина плавно растёт): мелодия звучит человечнее */
-    var gn=muCtx.createGain(),gn2=muCtx.createGain(),gn3=muCtx.createGain();
-    var o=muCtx.createOscillator(),o2=muCtx.createOscillator(),o3=muCtx.createOscillator();
-    o.type=tr.wave||'sine'; o.frequency.value=freq; o.detune.value=-6;
-    o2.type=tr.wave||'sine'; o2.frequency.value=freq; o2.detune.value=6;
-    o3.type='sine'; o3.frequency.value=freq/2;
-    var tail=dd*1.12;
-    gn.gain.setValueAtTime(0.0001,tt);
-    gn.gain.linearRampToValueAtTime(g,tt+0.055);
-    gn.gain.exponentialRampToValueAtTime(0.0001,tt+tail);
-    gn2.gain.setValueAtTime(0.0001,tt);
-    gn2.gain.linearRampToValueAtTime(g*0.7,tt+0.07);
-    gn2.gain.exponentialRampToValueAtTime(0.0001,tt+tail);
-    gn3.gain.setValueAtTime(0.0001,tt);
-    gn3.gain.linearRampToValueAtTime(g*0.45,tt+0.09);
-    gn3.gain.exponentialRampToValueAtTime(0.0001,tt+tail);
-    o.connect(gn); o2.connect(gn2); o3.connect(gn3);
-    muPan(gn,-0.16).connect(muMelo);
-    muPan(gn2,0.16).connect(muMelo);
-    gn3.connect(muMelo);                            /* суб-октава — в центре */
-    o.start(tt); o.stop(tt+tail+0.05); muTrack(o);
-    o2.start(tt); o2.stop(tt+tail+0.05); muTrack(o2);
-    o3.start(tt); o3.stop(tt+tail+0.05); muTrack(o3);
-    if(vib&&dd>1.1){
-      var vl=muCtx.createOscillator(),vd=muCtx.createGain();
-      vl.type='sine'; vl.frequency.value=5.2;
-      vd.gain.setValueAtTime(0.0001,tt);
-      vd.gain.linearRampToValueAtTime(6,tt+0.28);
-      vl.connect(vd); vd.connect(o.detune); vd.connect(o2.detune);
-      vl.start(tt); vl.stop(tt+tail+0.05); muTrack(vl);
-    }
-  }
-  if(orn){
-    /* форшлаг: короткий звук соседней ступени за 0.1с до главной */
-    var gi=muIdx+(muDir>0?-1:1);
-    if(gi<0)gi=muIdx+1;
-    if(gi>=sc.length)gi=muIdx-1;
-    one(sc[gi],g0*0.55,t,0.09);
-    t+=0.1;
-  }
-  one(f,g0,t,dur,acc>=0.6?1:0);
-  /* ГАРМОНИЯ: к сильной доле — тихая ТЕРЦИЯ сверху (диатонически по
-     шкале), на самых сильных — ещё и КВИНТА: мелодия звучит полнее
-     и «поёт». Подложки-аккордов при этом НЕТ — это та же нота, только
-     раскрытая, а не фоновый аккомпанемент */
-  if(acc>=0.72){
-    var h1=muIdx+2; if(h1>=sc.length)h1=muIdx-2; if(h1<0)h1=0;
-    one(sc[h1],g0*0.32,t+0.012,dur*0.82);
-    if(acc>=0.9&&Math.random()<0.55){
-      var h2=muIdx+4; if(h2>=sc.length)h2=h1;
-      one(sc[h2],g0*0.2,t+0.024,dur*0.75);
-    }
-  }
-  /* ИСКРЫ-КОЛОКОЛЬЧИКИ: чем сильнее доля, тем чаще — «свет» сверху */
-  if(acc>=0.68&&Math.random()<(acc>=0.88?0.6:0.22))muSpark(f,t+0.03);
-  if(tr.oct)one(f*2,g0*0.4,t,dur);                   /* тихая октава сверху */
-}
-
-/* --- НИЗ: бас-линия — своя маска, свои ходы по ступеням -------------------
-   Бас звучит НЕЗАВИСИМО от мелодии: маска tr.b (16 шагов, 1 — бас),
-   ходы tr.bs (0 — тоника, 4 — квинта, 2 — терция, 7 — октава; ход меняется
-   каждые 4 шага, то есть полтакта), делитель tr.bo (2 — октава ниже),
-   сила tr.bg, длительность tr.bd (в шагах), форма tr.bw. Два расстроенных
-   осциллятора дают тот же живой гул, что и у мелодии. Подложки-аккордов
-   по-прежнему НЕТ — это один низкий голос, а не аккомпанемент */
-function muBassPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var seq=tr.bs&&tr.bs.length?tr.bs:[0,4];
-  var deg=seq[((muStepN>>2))%seq.length];
-  var f=sc[deg%sc.length]/(tr.bo||2);
-  while(f<48)f*=2;                             /* ниже 48 Гц — уже грязь */
-  while(f>190)f/=2;                            /* бас не выше 190 Гц */
-  var dur=(tr.step||0.4)*(tr.bd||3.4);
-  var g=(0.05+(acc==null?0.5:acc)*0.05)*(tr.bg!=null?tr.bg:1);
-  var gn=muCtx.createGain(),lp=muCtx.createBiquadFilter();
-  var o=muCtx.createOscillator(),o2=muCtx.createOscillator();
-  o.type=tr.bw||'triangle'; o.frequency.value=f; o.detune.value=-5;
-  o2.type=tr.bw||'triangle'; o2.frequency.value=f; o2.detune.value=5;
-  lp.type='lowpass'; lp.frequency.value=Math.round(Math.max(320,f*7)); lp.Q.value=0.6;
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.linearRampToValueAtTime(g,t+0.05);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(gn); o2.connect(gn); gn.connect(lp); lp.connect(muBassBus);
-  o.start(t); o.stop(t+dur+0.05); muTrack(o);
-  o2.start(t); o2.stop(t+dur+0.05); muTrack(o2);
-  /* щелчок плектра: 15 мс шума через полосовой фильтр на атаке —
-     бас получает чёткую «точку» начала, но без ударности */
-  var pn=muCtx.createBufferSource(),pf=muCtx.createBiquadFilter(),pg=muCtx.createGain();
-  pn.buffer=muNoise; pf.type='bandpass'; pf.frequency.value=Math.round(f*8); pf.Q.value=1.1;
-  pg.gain.setValueAtTime(g*0.4,t);
-  pg.gain.exponentialRampToValueAtTime(0.0001,t+0.022);
-  pn.connect(pf); pf.connect(pg); pg.connect(muBassBus);
-  pn.start(t); pn.stop(t+0.03); muTrack(pn);
-}
-
-/* --- КОНТРАБАС: второй, более глубокий низ -------------------------------
-   Тот же принцип, что и у баса (маска contr, свои ходы bsh), но играет
-   октавой ниже основного баса и почти только на тонике — это «вес» и
-   плотность низа, а не второй ритм. Осциллятор с биением ±5 центов даёт
-   тот же живой гул; форма — triangle, фильтр открыт слабее (глубже) */
-function muContrPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var seq=tr.bsh&&tr.bsh.length?tr.bsh:[0];
-  var deg=seq[(muStepN>>2)%seq.length];
-  var f=sc[deg%sc.length]/4;                     /* октава ниже основного баса */
-  while(f<34)f*=2;                               /* ниже 34 Гц — уже грязь */
-  while(f>110)f/=2;                              /* контрабас не выше 110 Гц */
-  var dur=(tr.step||0.4)*(tr.bd2||4.5);
-  var g=(0.04+(acc==null?0.5:acc)*0.04)*(tr.bg2!=null?tr.bg2:1);
-  var gn=muCtx.createGain(),lp=muCtx.createBiquadFilter();
-  var o=muCtx.createOscillator(),o2=muCtx.createOscillator();
-  o.type='triangle'; o.frequency.value=f; o.detune.value=-5;
-  o2.type='triangle'; o2.frequency.value=f; o2.detune.value=5;
-  lp.type='lowpass'; lp.frequency.value=Math.round(Math.max(220,f*5)); lp.Q.value=0.6;
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.linearRampToValueAtTime(g,t+0.06);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(gn); o2.connect(gn); gn.connect(lp); lp.connect(muBassBus);
-  o.start(t); o.stop(t+dur+0.05); muTrack(o);
-  o2.start(t); o2.stop(t+dur+0.05); muTrack(o2);
-}
-
-/* --- СУБ-ОКТАВА: самый глубокий гул (основание низа) ---------------------
-   Длинные тона на тонике, октавой ниже контрабаса; синус — почти без
-   гармоник, поэтому слышится телом, а не ушами. Маска sub, сила bg3 */
-function muSubPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var f=sc[0]/8;                                 /* октава ниже контрабаса */
-  while(f<28)f*=2;
-  var dur=(tr.step||0.4)*7;
-  var g=(0.03+(acc==null?0.5:acc)*0.03)*(tr.bg3!=null?tr.bg3:1);
-  var gn=muCtx.createGain();
-  var o=muCtx.createOscillator();
-  o.type='sine'; o.frequency.value=f;
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.linearRampToValueAtTime(g,t+0.12);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(gn); gn.connect(muSub);
-  o.start(t); o.stop(t+dur+0.05); muTrack(o);
-}
-
-/* --- СИНТ-ПОДЛОЖКА: ритмичные раскрытые тона (маска pad, сила pw) --------
-   Длинные тона с двумя расстроенными осцилляторами (живой гул) и тихой
-   суб-октавой для плотности. Идёт через свою шину muPad (темнее мелодии),
-   поэтому звучит фоном, а не аккомпанементом */
-function muPadPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var deg=tr.bs&&tr.bs.length?tr.bs[0]:0;       /* подложка — тоника */
-  var f=sc[deg%sc.length];
-  var dur=(tr.step||0.4)*8;
-  var g=(0.035+(acc==null?0.5:acc)*0.03)*(tr.pw!=null?tr.pw:1);
-  function tone(freq,tt,dd,g0){
-    var gn=muCtx.createGain(),gn2=muCtx.createGain();
-    var o=muCtx.createOscillator(),o2=muCtx.createOscillator();
-    o.type='triangle'; o.frequency.value=freq; o.detune.value=-7;
-    o2.type='triangle'; o2.frequency.value=freq; o2.detune.value=7;
-    gn.gain.setValueAtTime(0.0001,tt);
-    gn.gain.linearRampToValueAtTime(g0,tt+0.2);
-    gn.gain.exponentialRampToValueAtTime(0.0001,tt+dd);
-    gn2.gain.setValueAtTime(0.0001,tt);
-    gn2.gain.linearRampToValueAtTime(g0*0.35,tt+0.24);
-    gn2.gain.exponentialRampToValueAtTime(0.0001,tt+dd);
-    o.connect(gn); o2.connect(gn2);
-    muPan(gn,-0.22).connect(muPad); muPan(gn2,0.22).connect(muPad);
-    o.start(tt); o.stop(tt+dd+0.05); muTrack(o);
-    o2.start(tt); o2.stop(tt+dd+0.05); muTrack(o2);
-  }
-  tone(f,t,dur,g);
-  var h=muIdx+2; if(h>=sc.length)h=muIdx-2; if(h<0)h=0;
-  tone(sc[h],t+0.03,dur*0.9,g*0.5);              /* тихая терция сверху */
-}
-
-/* --- СТРУННЫЕ: раскрытые тона с вибрато и дыханием смычка (маска str) ----
-   Вибрато — быстрое дрожание высоты (LFO на detune); «дыхание» —
-   медленный рост и спад громкости. Звучит как отдельный голос */
-function muStrPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var deg=tr.bs&&tr.bs.length?tr.bs[0]:0;
-  var f=sc[deg%sc.length];
-  var dur=(tr.step||0.4)*6;
-  var g=(0.03+(acc==null?0.5:acc)*0.03)*(tr.sw!=null?tr.sw:1);
-  var gn=muCtx.createGain(),lp=muCtx.createBiquadFilter();
-  var o=muCtx.createOscillator(),o2=muCtx.createOscillator();
-  /* вибрато: LFO 5 Гц, ±8 центов — живое дрожание смычка */
-  var lfo=muCtx.createOscillator(),lg=muCtx.createGain();
-  lfo.type='sine'; lfo.frequency.value=5; lg.gain.value=8;
-  lfo.connect(lg); lg.connect(o.detune); lg.connect(o2.detune);
-  o.type='sawtooth'; o.frequency.value=f; o.detune.value=-4;
-  o2.type='sawtooth'; o2.frequency.value=f; o2.detune.value=4;
-  lp.type='lowpass'; lp.frequency.value=1500; lp.Q.value=0.7;
-  /* дыхание: рост до пика 0.35 шага, затем долгий спад */
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.linearRampToValueAtTime(g,t+dur*0.35);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(gn); o2.connect(gn); gn.connect(lp); lp.connect(muStr);
-  o.start(t); o.stop(t+dur+0.05); muTrack(o);
-  o2.start(t); o2.stop(t+dur+0.05); muTrack(o2);
-  lfo.start(t); lfo.stop(t+dur+0.05); muTrack(lfo);
-}
-
-/* --- ТРЕМОЛО: дрожащие струны, инструмент напряжения (маска trem) --------
-   Быстрое чередование громкости (LFO 7 Гц) на высоких нотах — звучит
-   нервно и тянуще, добавляет напряжение в резвых треках */
-function muTremPlay(t,acc){
-  var tr=muTr(),sc=tr.sc;
-  var deg=muIdx; if(deg>=sc.length)deg=sc.length-1;
-  var f=sc[deg]*2; if(f>2200)f=sc[deg];           /* выше регистр — ярче дрожь */
-  var dur=(tr.step||0.4)*2;
-  var g=(0.02+(acc==null?0.5:acc)*0.02)*(tr.tw!=null?tr.tw:1);
-  var gn=muCtx.createGain(),lp=muCtx.createBiquadFilter();
-  var o=muCtx.createOscillator();
-  var lfo=muCtx.createOscillator(),lg=muCtx.createGain();
-  lfo.type='sine'; lfo.frequency.value=7; lg.gain.value=g*0.5;
-  lfo.connect(lg); lg.connect(gn.gain);           /* LFO сам дрожит громкостью */
-  o.type='sawtooth'; o.frequency.value=f;
-  lp.type='lowpass'; lp.frequency.value=2000; lp.Q.value=0.6;
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.linearRampToValueAtTime(g*0.6,t+0.02);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(gn); gn.connect(lp); lp.connect(muTrem);
-  o.start(t); o.stop(t+dur+0.05); muTrack(o);
-  lfo.start(t); lfo.stop(t+dur+0.05); muTrack(lfo);
-}
-
-/* --- ПЕРКУССИЯ: мягкий шумовой щелчок — пульс без ударной установки ------
-   Тихий «шаг»: кусочек белого шума через полосовой фильтр, ярче на
-   сильной доле; громкость — tr.pg, маска — tr.p. Уходит и в эхо, поэтому
-   звучит как живой шорох, а не как метроном */
-function muPercPlay(t,acc){
-  if(!muNoise)return;
-  var tr=muTr();
-  var g=0.02*(tr.pg!=null?tr.pg:1);
-  var dur=0.05+(tr.step||0.4)*0.16;
-  var src=muCtx.createBufferSource(); src.buffer=muNoise;
-  var bp=muCtx.createBiquadFilter(); bp.type='bandpass';
-  bp.frequency.value=1500+(acc==null?0.5:acc)*2400; bp.Q.value=1.2;
-  var gn=muCtx.createGain();
-  gn.gain.setValueAtTime(0.0001,t);
-  gn.gain.exponentialRampToValueAtTime(g,t+0.005);
-  gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  src.connect(bp); bp.connect(gn);
-  gn.connect(muMaster); gn.connect(muSend);
-  src.start(t); src.stop(t+dur+0.05); muTrack(src);
-}
-
-/* --- шаг сетки: фраза 16 шагов — пульс, шторки и ритмические маски ------
-   rhy — маска ритма: 1 — нота, 0 — пауза, 2 — два быстрых шестнадцатых;
-   orn — форшлаг перед сильной долей (украшение фразы) */
-var MU_PHRASE=[0.95,0.3,0.64,0.38,0.88,0.3,0.56,0.42,0.9,0.32,0.7,0.36,0.84,0.44,0.6,0.5];
-/* сила каждой 32-шаговой фразы: музыка говорит фразами — то тише, то
-   ярче, а не ровной стеной; динамика мягко касается и слоёв низа */
-var MU_DYN=[0.82,0.92,1,0.88,0.78,0.95,0.85,1];
+/* --- ПЛАНОВЩИК: один шаг сетки (шестнадцатая) ---------------------------- */
 function muScheduleStep(t){
   var tr=muTr();
-  /* сильная доля — почти всегда, слабая — редко: слышится пульс фразы,
-     а не стена нот; gate — «шторки» такта, rhy — ритмическая маска */
-  var base=MU_PHRASE[muStepN%MU_PHRASE.length];
-  var dyn=MU_DYN[(muStepN>>5)%MU_DYN.length];
-  var dx=tr._dynx||0;                    /* контраст фраз — от настроения текста */
+  var step=muStepN;
+  var inBar=step&15, bar=step>>4;
+  var sec=muSecInfo(), secName=muSecName();
+  var kit=muKitOf(tr);
+  /* аккорд такта: считаем один раз на такт */
+  if(inBar===0){
+    /* аккорд считаем от начала СЕКЦИИ: каждая секция начинается с первого
+       аккорда плана — так переходы звучат осмысленно */
+    var ch=muChordAt(tr,muSecBar,secName);
+    ch.freqs=muVoiceChord(tr,ch);
+    muBarChord=ch;
+  }
+  var ch=muBarChord||{q:[0,4,7],freqs:[tr.sc[0]]};
+  var st=tr.step||0.4;
+  var swing=tr.swing!=null?tr.swing:0.03;
+  var dyn=MU_DYN[(step>>5)%MU_DYN.length];
+  var dx=tr._dynx||0;
   if(dx>0.05)dyn=clamp(0.5+(dyn-0.5)*(1+dx*0.8),0.3,1.15);
-  var g=tr.gate?tr.gate[muStepN%tr.gate.length]:1;
-  var rv=tr.rhy?tr.rhy[muStepN%tr.rhy.length]:1;
-  var p=base*tr.dens*g*(0.86+0.14*dyn);
-  if(p>1)p=1;
-  if((muStepN%64)===63)p=0;                         /* вдох между фразами */
-  if(rv===0)p=0;                                    /* пауза по маске ритма */
-  if(rv===2){                                       /* два быстрых шестнадцатых */
-    var p2=p*0.75;
-    if(Math.random()<p2){
-      muNotePlay(t,base*dyn*0.7);
-      muNotePlay(t+tr.step*0.5,base*dyn*0.55);
+  var secGain=[0.84,0.98,0.92,1.06][muSecIx%4];
+  /* дыхание секции: к середине чуть шире, к концу тише — фраза живёт */
+  var secLen=sec.bars*16;
+  var secPos=(muSecStep%secLen)/secLen;
+  var swell=0.9+0.14*Math.sin(Math.PI*secPos);
+  var tt=t+((step&1)?st*swing:0);
+
+  /* ---------- УДАРНЫЕ ---------- */
+  if(sec.drums>0){
+    var dv=(sec.drums>1?0.72:0.46)*0.9;
+    if(MU_KICKPAT[kit.kick]&&MU_KICKPAT[kit.kick][inBar]){
+      muKick(tt,0.72*dv*dyn);
+      /* «покачивание» низа мягче: не клубный сайдчейн, а вдох */
+      if(kit.kick==='four'||kit.kick==='break'){
+        var bg=muBusBass.gain;
+        bg.setValueAtTime(1,tt);
+        bg.setTargetAtTime(0.66,tt,0.03);
+        bg.setTargetAtTime(1,tt+0.22,0.12);
+      }
     }
-  }else if(Math.random()<p){
-    muNotePlay(t,base*dyn,tr.orn&&base>=0.8);       /* сильная доля — с форшлагом */
+    if(kit.snare){
+      if(inBar===4||inBar===12)muSnare(tt,0.55*dv*dyn);
+      else if((inBar===7||inBar===14)&&muRnd()<0.32)muSnare(tt,0.14*dv);   /* призрачный */
+      else if((inBar===10||inBar===15)&&muRnd()<0.14)muClap(tt,0.2*dv);
+    }
+    if(kit.hat){
+      var hv=0.4;
+      if(kit.hat==='8'){
+        if(inBar%2===0)muHat(tt,hv*dv*dyn,inBar===14);
+      }else{
+        if(inBar%2===0)muHat(tt,hv*dv*dyn,inBar===14);
+        else if(muRnd()<0.6)muHat(tt,hv*0.55*dv*dyn,false);
+      }
+    }
+    if(kit.shaker&&sec.drums>1&&inBar%2===1)muShaker(tt,0.4*dv*dyn);
+    /* ФИЛЛ: только в припеве, тихий, без тарелки */
+    if(kit.fill&&sec.drums>1&&muSecBar===sec.bars-1&&inBar>=13){
+      for(var fq=13;fq<=15;fq++)muSnare(t+fq*st,0.14+0.05*(fq-13));
+    }
+    /* мягкая перкуссия трека (маска) — щелчки пульса */
+    if(tr.perc&&tr.perc[inBar%tr.perc.length]&&(step&63)!==63)muNoiseBurst(tt,0.06,3000,1.1,(tr.pg||0.6)*0.11*dv,'bandpass',muRndR(-0.2,0.2));
   }
-  /* ЗАПОЛНЕНИЕ перед границей фразы: две быстрые ноты второй половиной
-     шага — фразы перетекают друг в друга, слышно «живое» исполнение;
-     редко (раз в 32 шага) и тихо — рисунок мелодии не портят */
-  if((muStepN%32)===31&&Math.random()<0.55){
-    muNotePlay(t+tr.step*0.5,base*dyn*0.6);
-    muNotePlay(t+tr.step*0.75,base*dyn*0.5);
+
+  /* ---------- НИЗ: бас, контрабас, суб ---------- */
+  if(tr.bass&&tr.bass[inBar%tr.bass.length]&&sec.bass>0){
+    var bs=(tr.bs&&tr.bs.length)?tr.bs[(inBar>>2)%tr.bs.length]:0;
+    var bf=muBassFreq(ch,bs);
+    muVBass(tt,bf,st*(tr.bd||3),0.64*sec.bass*dyn*swell);
   }
-  /* НИЗ И ПЕРКУССИЯ: идут СВОИМИ масками, отдельно от мелодии — слои
-     живут независимо, поэтому треки звучат по-разному (см. LOW у треков) */
-  if(tr.bass&&tr.bass[muStepN%tr.bass.length])muBassPlay(t,base*dyn);
-  /* НОВЫЕ ИНСТРУМЕНТЫ: контрабас (глубже баса), суб-октава, подложка,
-     струнные и тремоло — каждый со своей маской и силой; все получают
-     силу текущей фразы (dyn), поэтому слои дышат вместе с мелодией */
-  if(tr.contr&&tr.contr[muStepN%tr.contr.length])muContrPlay(t,base*dyn);
-  if(tr.sub&&tr.sub[muStepN%tr.sub.length])muSubPlay(t,base*dyn);
-  if(tr.pad&&tr.pad[muStepN%tr.pad.length])muPadPlay(t,base*dyn);
-  if(tr.str&&tr.str[muStepN%tr.str.length])muStrPlay(t,base*dyn);
-  if(tr.trem&&(muStepN%64)!==63&&tr.trem[muStepN%tr.trem.length])muTremPlay(t,base*dyn);
-  if(tr.perc&&(muStepN%64)!==63&&tr.perc[muStepN%tr.perc.length])muPercPlay(t,base*dyn);
+  if(tr.contr&&tr.contr[inBar%tr.contr.length]&&sec.bass>0){
+    var bsh=(tr.bsh&&tr.bsh.length)?tr.bsh[(inBar>>2)%tr.bsh.length]:0;
+    var cf=muBassFreq(ch,bsh);
+    muVContr(tt,cf,st*(tr.bd2||4.5),0.58*sec.bass*dyn*swell);
+  }
+  if(tr.sub&&tr.sub[inBar%tr.sub.length]&&sec.bass>0){
+    muVSub(tt,(ch.rootFreq!=null?ch.rootFreq:ch.freqs[0]),st*6,0.52*sec.bass*dyn*swell);
+  }
+
+  /* ---------- АККОРДЫ: подложка и струнные ---------- */
+  if(tr.pad&&tr.pad[inBar%tr.pad.length]&&sec.chord>0){
+    var pd=(tr.bd2||6);
+    for(var pi=0;pi<ch.freqs.length;pi++){
+      if(pi===0||muRnd()<0.7)muVPad(tt,ch.freqs[pi],st*pd,(tr.pw||0.5)*sec.chord*dyn*swell);
+    }
+  }
+  if(tr.str&&tr.str[inBar%tr.str.length]&&sec.chord>0){
+    for(var si=0;si<ch.freqs.length;si++){
+      if(si===3&&muRnd()<0.5)continue;
+      muVStrings(tt,ch.freqs[si],st*4,(tr.sw||0.5)*0.85*sec.chord*dyn*swell);
+    }
+  }
+  if(tr.trem&&tr.trem[inBar%tr.trem.length]&&(step&63)!==63&&sec.chord>0){
+    for(var ti=0;ti<ch.freqs.length;ti++){
+      if(ti===0||muRnd()<0.55)muVTrem(tt,ch.freqs[ti],st*2,(tr.tw||0.45)*0.8*sec.chord*dyn);
+    }
+  }
+
+  /* ---------- АРПЕДЖИО: редкие капли, а не поток ---------- */
+  if(sec.arp>0&&ch.freqs.length){
+    if(step%4===0||(step%8===5&&muRnd()<0.3)){
+      var ai=(step>>2)%ch.freqs.length;
+      muVPluck(tt,ch.freqs[ai]*2,st*2.4,0.42*sec.arp*dyn*swell);
+    }
+  }
+
+  /* ---------- МЕЛОДИЯ ---------- */
+  var base=MU_PHRASE[step%MU_PHRASE.length];
+  var g=tr.gate?tr.gate[inBar%tr.gate.length]:1;
+  var rv=tr.rhy?tr.rhy[inBar%tr.rhy.length]:1;
+  /* фраза 32 шага: к середине плотнее и громче, к концу тише; последние
+     три шага — вдох, мелодия молчит и даёт место эху */
+  var phr=step&31;
+  var arc=0.5+0.5*Math.sin(Math.PI*(phr+1)/32);
+  var p=base*(0.5+0.48*(tr.dens||1.7))*g*(0.7+0.4*arc);
+  if(p>1)p=1;
+  if(phr>=29)p=0;
+  if(rv===0)p=0;
+  if(sec.lead>0){
+    muLeadOpen=0.86+0.28*arc;                 /* дыхание фразы: тёмно в начале, светлее к середине */
+    var mtt=tt+muRndR(-0.008,0.008);          /* живое исполнение */
+    var acc=base*dyn*secGain*sec.lead*swell*muRndR(0.9,1.07)*(0.72+0.34*arc);
+    if(phr===28&&muRnd()<0.62){
+      /* каденция: длинная нота на аккордовом тоне уходит в тишину */
+      var rd=muDegNear(tr,ch.q[0]);
+      muVLead(mtt,muMelFreq(tr,rd,step),st*4.4,acc*0.62);
+    }else if(p>0){
+      if(rv===2){
+        if(muRnd()<p){
+          var d2=muMelodyDeg(tr,inBar,ch);
+          muVLead(mtt,muMelFreq(tr,d2,step),st*0.62,acc*0.5);
+          var d3=muMelodyDeg(tr,inBar,ch);
+          muVLead(mtt+st*0.55,muMelFreq(tr,d3,step+1),st*0.62,acc*0.42);
+        }
+      }else{
+        var deg=muMelodyDeg(tr,inBar,ch);
+        var f=muMelFreq(tr,deg,step);
+        /* длинная нота: лид поёт, а не проговаривает */
+        muVLead(mtt,f,st*1.7,acc*0.78);
+        /* ФОРШЛАГ: верхний сосед перед сильной долей — украшение фразы */
+        if(tr.orn&&inBar%4===3&&phr<27&&muRnd()<0.45){
+          var nd=clamp(deg+1,0,tr.sc.length-1);
+          muVLead(mtt+st*0.55,muMelFreq(tr,nd,step+1),st*0.4,acc*0.36);
+        }
+      }
+    }
+  }
+
+  /* ---------- ВОЗДУХ: редкие искры-колокольчики ---------- */
+  if(sec.air>0&&ch.freqs.length&&(step%16===3||step%16===11)&&muRnd()<0.36){
+    var sf=ch.freqs[(step>>2)%ch.freqs.length]*4;
+    muVSpark(tt,sf,0.34*sec.air*dyn*swell);
+  }
+
+  /* ---------- «ВДОХ» перед припевом ---------- */
+  if(muSecStep===secLen-1&&secName==='b'&&muRnd()<0.7)muRiser(t+st,st*3,0.8);
+
+  /* --- счётчики --- */
   muStepN++;
+  muSecStep++;
+  if(muSecStep>=sec.bars*16){
+    muSecStep=0; muSecBar=0; muSecIx++;
+  }else if(muSecStep%16===0){
+    muSecBar=Math.floor(muSecStep/16);
+  }
+}
+/* частота ноты низа: считается от настоящей тоники аккорда, а не от
+   нижнего голоса обращения — бас и суб не «переезжают» вместе с инверсией */
+function muBassFreq(ch,deg){
+  var root=(ch.rootFreq!=null?ch.rootFreq:ch.freqs[0]);
+  var semi=0;
+  if((deg===1||deg===2)&&ch.q&&ch.q[1]!=null)semi=ch.q[1];
+  else if(deg===4&&ch.q&&ch.q[2]!=null)semi=ch.q[2];
+  else if(deg>=7)semi=12;
+  return root*Math.pow(2,semi/12);
 }
 
+/* --- ЗАПУСК ТРАКТА ------------------------------------------------------- */
+function muEnsure(){
+  if(muCtx)return true;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){ if(typeof toast==='function')toast('Аудио не поддерживается браузером'); return false }
+  muCtx=new AC();
+  try{ muEnsureGraph(); }catch(e){ muCtx=null; return false }
+  muApplyTone();
+  return true;
+}
+
+
+/* --- тик планировщика: планируем звук с упреждением 0.6с ------------------ */
 function muTick(){
   if(!muPlaying||!muCtx)return;
   /* «По тексту»: раз в ~3с подглядываем за текстом главы; если смесь
@@ -1354,7 +1627,8 @@ function muTick(){
   }
 }
 
-/* --- play / пауза -------------------------------------------------------- */
+
+
 function muPlay(){
   if(!muEnsure())return;
   if(muPlaying)return;

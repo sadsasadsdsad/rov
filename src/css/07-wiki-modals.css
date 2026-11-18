@@ -7,37 +7,8 @@
  * Ключевое: #veil, #wikiViewModal, #wikiModal, @keyframes viewIn.
  * Порядок: после 06.
  * ========================================================================== */
-.wv-cols2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
-/* Связи-пилюли: слой поверх модалки, пилюли плавают у левого и правого
-   борта (просьба: «перенеси связи, чтобы они плавали побокам, как в тг
-   подарки»): вертикальный дрейф, фаза по --i, клик — переход на статью */
-#wvRel{position:absolute;inset:0;pointer-events:none;z-index:5}
-#wvRel .wv-cols2{position:static;margin-top:0}
-#wvRel .wv-rel{
-  position:absolute;pointer-events:auto;
-  animation-name:wvFloatY;
-  animation-duration:4.2s;
-  animation-timing-function:ease-in-out;
-  animation-delay:0s;
-  animation-iteration-count:infinite;
-  animation-direction:alternate;
-}
-#wvRel .wv-rel[data-side="l"]{left:14px}
-#wvRel .wv-rel[data-side="r"]{right:14px}
-@keyframes wvFloatY{
-  from{transform:translate(var(--fx1,0),var(--fy1,-7px))}
-  to{transform:translate(var(--fx2,0),var(--fy2,7px))}
-}
-/* узкий экран — нет места по бортам: пилюли возвращаются строкой */
-@media (max-width:1080px){
-  #wvRel{position:static;pointer-events:auto}
-  #wvRel .wv-rel{position:static;animation:none}
-  #wvRel .wv-cols2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
-}
-.wv-rel{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:var(--r-pill);padding:5px 12px;font-size:12px;color:var(--ink2);transition:color .15s,border-color .15s;background:transparent}
-.wv-rel:hover{border-color:var(--accent);color:var(--accent)}
-.wv-rel b{font-family:var(--f-ui);font-size:9px;color:var(--ink3);font-weight:500}
-.wv-rel .wv-rel-d{width:7px;height:7px;transform:rotate(45deg);flex:0 0 auto}
+/* «связи-пилюли» у бортов модалки удалены по просьбе автора: плавающие
+   подписи наезжали на карточки глав. Связи живут в карте книги */
 .wv-alias{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
 .wv-alias span{font-family:var(--f-ui);font-size:9.5px;color:var(--ink2);border:1px dashed var(--line);border-radius:var(--r-pill);padding:3px 9px}
 #wikiViewModal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--veil-glass);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s,visibility .28s}

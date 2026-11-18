@@ -24,6 +24,11 @@
 var uiTip=(function(){
   var box=null,cur=null,save=null;
   var px=0,py=0,tx=0,ty=0,ox=16,oy=18,raf=0,on=false;
+  /* размер пузыря кэшируем: раньше каждое движение мыши читало
+     offsetWidth/offsetHeight, а идущая рядом пружина писала transform —
+     чтение после записи заставляло браузер пересчитывать layout на каждом
+     событии. Текст меняется только в show(), там и меряем */
+  var tw=0,th=0;
 
   function fine(){
     return !!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches);
@@ -45,11 +50,12 @@ var uiTip=(function(){
     return null;
   }
   function aim(e){
-    var w=box.offsetWidth,h=box.offsetHeight;
     ox=16;oy=18;
-    if(e.clientX+ox+w+12>window.innerWidth)ox=-(w+16);
-    if(e.clientY+oy+h+12>window.innerHeight)oy=-(h+16);
+    if(e.clientX+ox+tw+12>window.innerWidth)ox=-(tw+16);
+    if(e.clientY+oy+th+12>window.innerHeight)oy=-(th+16);
     tx=e.clientX+ox;ty=e.clientY+oy;
+    /* пружина могла остановиться в состоянии покоя — будим её */
+    if(!raf)raf=requestAnimationFrame(step);
   }
   function show(t,e){
     /* меню настроек (26-settings.js) z-порядком ниже подсказки — пока оно
@@ -64,6 +70,8 @@ var uiTip=(function(){
     var sub=t.getAttribute('data-ftip-sub'),se=b.querySelector('.ut-sub');
     se.textContent=sub||'';
     if(sub)se.removeAttribute('hidden');else se.setAttribute('hidden','');
+    /* один замер на показ вместо замера на каждое движение мыши */
+    tw=b.offsetWidth;th=b.offsetHeight;
     aim(e);
     if(!on){px=tx;py=ty}
     on=true;
@@ -88,6 +96,13 @@ var uiTip=(function(){
     var sc=1+Math.min((Math.abs(kx)+Math.abs(ky))*0.05,0.05);
     box.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)'+
       ' skewX('+sk.toFixed(2)+'deg) scale('+sc.toFixed(3)+')';
+    /* догнали курсор — гасим кадры: статичная подсказка не должна крутить
+       rAF и держать композитор занятым (aim() разбудит снова) */
+    if(Math.abs(tx-px)<0.4&&Math.abs(ty-py)<0.4){
+      px=tx;py=ty;raf=0;
+      box.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
+      return;
+    }
     raf=requestAnimationFrame(step);
   }
 
@@ -151,7 +166,15 @@ var uiTip=(function(){
         /* иконка крутится внутри update-колбэка: круг раскрывает страницу,
            где своп уже идёт — одна связная анимация вместо «тема, потом
            отдельная анимация клика» */
-        var tr=vt.call(document,function(){orig(t);twist();syncReader()});
+        var tr=vt.call(document,function(){
+          /* своп без «переходов цвета»: круг сам показывает смену, а
+             одновременный transition у сотен элементов только ронял кадры */
+          root.classList.add('vt-swap');
+          orig(t);twist();syncReader();
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){root.classList.remove('vt-swap')});
+          });
+        });
         if(tr&&tr.finished&&tr.finished.catch)tr.finished.catch(function(){});
         return;
       }catch(err){/* без View Transition — просто переключаем */}
@@ -315,3 +338,92 @@ var uiTip=(function(){
   };
   indTo(bar.querySelector('button[data-t].on')||bar.querySelector('button[data-t]'));
 })();
+
+/* ══ Шапка: одна подложка плавно переезжает между иконками ═════════════
+   Раньше каждая кнопка включала и гасила свой квадрат отдельно — на быстром
+   движении это читалось как мигание. Теперь в шапке живёт один .tb-glide:
+   он встаёт под наведённую кнопку и перетекает к следующей. */
+(function(){
+  var bars=[];
+
+  function move(inst,btn,instant){
+    var bar=inst.bar,g=inst.el;
+    if(!btn)return;
+    /* таббар на телефоне — fixed-пилюля внизу: она не в системе координат
+       шапки, поэтому подложку туда не переставляем */
+    var tb=btn.closest?btn.closest('.tabbar'):null;
+    if(tb&&getComputedStyle(tb).position==='fixed'){
+      g.classList.remove('on');
+      inst.btn=null;
+      return;
+    }
+    var br=bar.getBoundingClientRect(),r=btn.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    var x=Math.round(r.left-br.left),y=Math.round(r.top-br.top);
+    var w=Math.round(r.width),h=Math.round(r.height);
+    if(instant||!inst.seen){
+      var old=g.style.transition;
+      g.style.transition='none';
+      g.style.width=w+'px';g.style.height=h+'px';
+      g.style.transform='translate('+x+'px,'+y+'px)';
+      void g.offsetWidth;
+      g.style.transition=old||'';
+      inst.seen=true;
+    }else{
+      g.style.width=w+'px';g.style.height=h+'px';
+      g.style.transform='translate('+x+'px,'+y+'px)';
+    }
+    g.classList.add('on');
+    g.style.borderRadius=getComputedStyle(btn).borderRadius;
+    inst.btn=btn;
+  }
+
+  function init(bar){
+    if(!bar||bar.__tbGlide)return;
+    bar.__tbGlide=true;
+    var g=document.createElement('i');
+    g.className='tb-glide';
+    g.setAttribute('aria-hidden','true');
+    bar.appendChild(g);
+    bar.classList.add('tb-glide-on');
+    var inst={bar:bar,el:g,btn:null,seen:false};
+    bars.push(inst);
+
+    bar.addEventListener('pointerover',function(e){
+      var btn=e.target.closest?e.target.closest('.ibtn,.acc-btn,.tabbar-b'):null;
+      if(!btn||!bar.contains(btn)||btn.hidden||btn===inst.btn)return;
+      move(inst,btn);
+    });
+    bar.addEventListener('pointerleave',function(){
+      g.classList.remove('on');
+      inst.btn=null;
+    });
+    bar.addEventListener('focusin',function(e){
+      var btn=e.target.closest?e.target.closest('.ibtn,.acc-btn,.tabbar-b'):null;
+      if(btn&&bar.contains(btn))move(inst,btn);
+    });
+    bar.addEventListener('focusout',function(){
+      setTimeout(function(){
+        if(!bar.contains(document.activeElement)){
+          g.classList.remove('on');
+          inst.btn=null;
+        }
+      },0);
+    });
+  }
+
+  function all(){
+    var list=document.querySelectorAll('#topbar,.lib-top,.bv-top');
+    for(var i=0;i<list.length;i++)init(list[i]);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',all);
+  else all();
+
+  /* при смене ширины окна подложка не должна отставать от кнопки */
+  window.addEventListener('resize',function(){
+    for(var i=0;i<bars.length;i++){
+      if(bars[i].btn&&bars[i].el.classList.contains('on'))move(bars[i],bars[i].btn,true);
+    }
+  },{passive:true});
+})();
+

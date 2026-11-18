@@ -50,6 +50,7 @@ function startApp(user){
   updatePanelTabs();
   if(typeof a11yPass==='function')a11yPass(document);
   if(typeof Sync!=='undefined'&&Sync.afterStart)Sync.afterStart();
+  if(typeof navInit==='function')navInit();
   /* hash-ссылка #/read/<id>[/<token>] — открыть чужую книгу при загрузке */
   if(typeof routeReadHash==='function')routeReadHash();
 }

@@ -15,7 +15,7 @@ var ACC_LS='chernovik.accounts.v1';
 var MASTER_PASS='123321578gsQ$@158';
 var SNAP_MAX_DAYS=30;
 var SNAP_MAX_BYTES=3500000;
-var COLORS=['#c93a2b','#b3762c','#2e6f5e','#39618f','#7a4a8b','#a04a68'];
+var COLORS=['#c73d2f','#b3772f','#317060','#3c6490','#7a4a8b','#a04a68'];
 var WIKI_TYPES=[
   {k:'city',t:'Города',s:'Город',color:'#39618f'},
   {k:'country',t:'Страны',s:'Страна',color:'#2e6f5e'},

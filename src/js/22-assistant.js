@@ -63,7 +63,7 @@ var aiThinkTimer=0;            /* тикер секунд для живого «
    эвристике): ассеты подгружаются свежие, а разметка — прошлая, и панель ИИ
    в ней просто отсутствует. document.currentScript живёт только во время
    выполнения скрипта, поэтому значение фиксируем здесь, сразу. */
-var AI_HTML_V='27'; /* = ?v= в index.html: при каждом бампе версии менять вместе с ним */
+var AI_HTML_V='99'; /* = ?v= в index.html: при каждом бампе версии менять вместе с ним */
 var AI_SRC=(typeof document!=='undefined'&&document.currentScript&&document.currentScript.src)||'';
 
 function aiEl(id){return document.getElementById(id)}

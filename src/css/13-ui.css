@@ -32,15 +32,15 @@
 #dayModal,#wikiViewModal,#wikiModal,#askModal,#aiSetModal,#aiResModal,#veil,#chSwitch{backdrop-filter:blur(var(--modal-blur,16px));-webkit-backdrop-filter:blur(var(--modal-blur,16px))}
 /* ══ Главная: график в левой половине, «что нового» — в правой ══════════ */
 .stats-row{
-  display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;
+  display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:stretch;
   margin-top:36px;min-width:0
 }
 .stats-row .stats-panel{margin-top:0;min-width:0}
 .chg-panel{
   display:flex;flex-direction:column;min-width:0;
-  background:var(--card-glass);border:1px solid var(--line2);border-radius:var(--r-lg);
-  padding:20px 22px 12px;
-  box-shadow:var(--shadow-sm);position:relative;overflow:hidden
+  background:var(--card-glass);border:1px solid var(--line2);border-radius:0;
+  padding:11px 11px 12px;
+  box-shadow:none;position:relative;overflow:hidden
 }
 .chg-panel .stats-head{margin-bottom:10px}
 .chg-list{
@@ -53,7 +53,7 @@
 .chg-row{display:flex;align-items:flex-start;gap:10px;padding:7px 9px;margin:-7px -9px;border-radius:var(--r-md);transition:background .18s}
 .chg-list li:hover .chg-row{background:var(--hover)}
 .chg-v{
-  flex:0 0 auto;margin-top:1px;font-family:var(--f-ui);font-size:8.5px;font-weight:500;
+  flex:0 0 auto;margin-top:1px;font-family:var(--f-ui);font-size:9px;font-weight:500;
   letter-spacing:.1em;color:var(--accent);border:1px solid var(--accent);
   border-radius:var(--r-pill);padding:3px 8px;line-height:1;white-space:nowrap
 }
@@ -63,7 +63,7 @@
   margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);
   font-family:var(--f-ui);font-size:9.5px;letter-spacing:.06em;color:var(--ink3);text-align:right
 }
-@media (max-width:980px){
+@media (max-width:880px){
   .stats-row{grid-template-columns:1fr}
   .chg-list{max-height:320px}
 }
@@ -105,6 +105,11 @@
 @keyframes uiVtOpen{
   to{clip-path:circle(var(--vt-r,150vmax) at var(--vt-x,50%) var(--vt-y,50%))}
 }
+/* Пока идёт своп темы, гасим переходы цветов на два кадра. Круг View
+   Transition и так показывает смену, а сотни одновременных transition
+   (у каждой кнопки, строки, панели свой) грели главный поток и роняли
+   кадры ровно в момент переключения */
+html.vt-swap *,html.vt-swap *::before,html.vt-swap *::after{transition:none!important}
 /* Сетка-календарь (GitHub Graph) убрана по фидбеку — панель статистики
    снова линейный график; его стили живут в 02-library.css (.chart-*). */
 /* ══ Motion Tab Menu: плавающий нижний таббар разделов библиотеки ═══════
@@ -126,18 +131,20 @@
    это держит js/27-news.js. Стекла (backdrop-filter)
    у пилюли больше нет — блюр убран целиком (кроме фона модалок —
     см. блок «Фон модалок» в начале файла). */
+/* На БОЛЬШИХ экранах таббар живёт в шапке библиотеки (справа, рядом с
+   профилем и темой) и НЕ перекрывает карточки книг. Плавающая пилюля внизу
+   остаётся только на телефоне (≤880px), там у полки есть запас снизу
+   (#library{padding-bottom:96px}). */
 .tabbar{
-  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;
-  display:flex;align-items:center;gap:4px;padding:6px;
-  background:var(--card-glass);border:1px solid var(--line2);border-radius:var(--r-pill);
-  box-shadow:0 18px 40px -18px rgba(0,0,0,.45),var(--shadow-sm)
+  position:static;display:flex;align-items:center;gap:2px;padding:0;
+  background:transparent;border:0;border-radius:0;box-shadow:none;
 }
 .tabbar-b{
-  width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;padding:0;
-  border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink3);cursor:pointer;
+  width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;padding:0;
+  border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink2);cursor:pointer;
   transition:color .18s,background .18s,transform .34s cubic-bezier(.34,1.56,.64,1)
 }
-.tabbar-b svg{width:18px;height:18px;display:block}
+.tabbar-b svg{width:19px;height:19px;display:block}
 .tabbar-b:hover{color:var(--ink)}
 .tabbar-b.on{color:var(--accent)}     /* фон-выделение — у .tabbar-ind (точка едет) */
 .tabbar-b:active{transform:scaleY(.8)}      /* «сплющивание» тапа, отскок — пружиной */
@@ -149,7 +156,7 @@
 .tabbar-ind{
   position:absolute;top:6px;left:6px;width:38px;height:38px;
   border-radius:var(--r-pill);background:color-mix(in srgb,var(--accent) 10%,transparent);
-  pointer-events:none;z-index:-1;
+  pointer-events:none;z-index:-1;display:none;
   transition:left .55s cubic-bezier(.3,1.25,.4,1)
 }
 /* кнопка журнала — без своих margin: все иконки на одинаковом расстоянии
@@ -159,7 +166,7 @@
    «сравни отступ»). Хомут гасит gap, в открытом состоянии — +2px
    воздуха между иконкой и текстом, как и раньше (итого 6px). */
 .tabbar-lbl{
-  max-width:0;opacity:0;overflow:hidden;white-space:nowrap;
+  max-width:0;opacity:0;overflow:hidden;white-space:nowrap;display:none;
   font-family:var(--f-ui);font-size:10px;font-weight:500;letter-spacing:.12em;
   text-transform:uppercase;color:var(--ink2);
   transition:max-width .55s cubic-bezier(.3,1.25,.4,1),width .55s cubic-bezier(.3,1.25,.4,1),
@@ -167,17 +174,24 @@
 }
 .tabbar.on .tabbar-lbl{opacity:1;margin-left:2px}   /* ширина — по замеру, из JS */
 .tabbar:not(.on) .tabbar-lbl{margin-left:-4px}       /* свёрнута: ноль места */
-/* пилюля живёт на уровне body (перенос — см. комментарий в index.html:
-   stacking context у #library) — вне библиотеки видимость привязана к её
-   состоянию напрямую: книга и редактор держат library[hidden], и таббар
-   скрыт там так же, как и раньше, когда лежал внутри #library */
+/* таббар в шапке библиотеки: на большом экране он часть строки с кнопками,
+   на телефоне — снова плавающая пилюля внизу (не перекрывает карточки:
+   у полки есть запас снизу, #library{padding-bottom:96px}) */
 body:has(#library[hidden]) .tabbar{display:none}
 #library{padding-bottom:96px}               /* пилюля не прячет последний ряд полки */
 /* вкладка «Общие книги»: каталог — без панели статистики и «Что нового»
    (data-tab ставит setLibTab, 21-shared.js) */
 #library[data-tab="shared"] .stats-row{display:none}
 @media (max-width:880px){
-  .tabbar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .tabbar{
+    position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%);z-index:60;gap:4px;padding:6px;
+    background:var(--card-glass);border:1px solid var(--line2);border-radius:var(--r-pill);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.45),var(--shadow-sm)
+  }
+  .tabbar-b{width:38px;height:38px}
+  .tabbar-ind{display:block}
+  .tabbar-lbl{display:block}
 }
 /* въезд нового раздела: длинная пружина в сторону переключения;
    уходящий раздел не задерживает отклик — его место занимает новый
@@ -269,7 +283,7 @@ body[data-msize="large"] .ai-set-card{width:min(760px,96%)}
 #chSwitch .bv-card{animation:none}
 #chSwitch .bv-card:hover{transform:none}
 #chSwitch .bv-card.sel{background:linear-gradient(var(--hover),var(--hover)),var(--card-glass);border-color:var(--accent);box-shadow:none}
-#chSwitch .bv-card:focus{outline:none}
+#chSwitch .bv-card:focus:not(:focus-visible){outline:none}
 #chSwitch .bv-card.cur{box-shadow:inset 0 0 0 1px var(--accent)}
 /* на телефоне страница книги прячет превью ради компактного списка —
    в переключателе они нужны: это те же карточки, что на фото */
@@ -293,3 +307,11 @@ button,a{transition:background-color .18s ease,border-color .18s ease,color .18s
 .sm-item,.sm-item .ic,.sm-back,.sm-seg button{transition-duration:.14s}
 .m-btn{transition:border-color .18s,color .18s,background .18s,box-shadow .18s,transform .16s cubic-bezier(.2,.7,.2,1)}
 .m-btn:active{transform:scale(.975)}
+/* ══ Шапка: одна подложка плавно переезжает между иконками ═════════════
+   Вместо того чтобы у каждой кнопки вспыхивал и гас свой квадрат, в шапке
+   живёт один общий .tb-glide: он перетекает к наведённой кнопке и гаснет
+   при уходе курсора из шапки. */
+.tb-glide{position:absolute;left:0;top:0;z-index:0;pointer-events:none;opacity:0;border-radius:var(--r-sm);background:var(--hover);transition:transform .24s cubic-bezier(.2,.7,.2,1),width .24s cubic-bezier(.2,.7,.2,1),height .24s cubic-bezier(.2,.7,.2,1),opacity .14s ease}
+.tb-glide.on{opacity:1}
+.tb-glide-on :is(.ibtn,.acc-btn,.tabbar-b){position:relative;z-index:1}
+:is(#topbar,.lib-top,.bv-top).tb-glide-on :is(.ibtn,.acc-btn,.tabbar-b):not(.on):hover{background-color:transparent}

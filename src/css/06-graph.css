@@ -38,18 +38,17 @@
   position:relative;width:100%;
   flex:1 1 auto;
   min-height:260px;
-  border:1px solid var(--line2);border-radius:var(--r-lg);
-  background:
-    radial-gradient(circle at 50% 50%, var(--card) 0%, var(--card) 55%, transparent 100%),
-    var(--bg);
+  /* холст без рамки и скруглений: ни рамка, ни фон-градиент не рисуют
+     границу. Схема лежит прямо на фоне панели, точечная сетка тает */
+  border:0;border-radius:0;
+  background:transparent;
   overflow:hidden;touch-action:none;cursor:grab;user-select:none;
-  box-shadow:inset 0 0 60px rgba(0,0,0,.04);
 }
-[data-theme="dark"] #graphCanvas{box-shadow:inset 0 0 80px rgba(0,0,0,.35)}
 #graphCanvas.panning{cursor:grabbing}
 #graphCanvas.dragging{cursor:grabbing}
 #graphSvg{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:inherit}
-#graphSvg .gp-grid{pointer-events:none}
+/* точечная сетка тает к краям холста: границы схемы не видно */
+#graphSvg .gp-grid{pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 52%,transparent 96%);mask-image:radial-gradient(ellipse at 50% 50%,#000 52%,transparent 96%)}
 /* Ноды-карточки — копия нод Blender: цветная шапка, тело, гнёзда связей */
 #graphSvg .gnode{cursor:pointer}
 #graphSvg .gnode .gn-bg{fill:var(--card);stroke:var(--line2);stroke-width:1;transition:stroke .18s,filter .25s}

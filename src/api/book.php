@@ -12,6 +12,54 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $id = preg_replace('/[^a-zA-Z0-9_\-]/', '', (string)($_GET['id'] ?? ''));
 if ($id === '' || strlen($id) > 40) json_err(400, 'bad id');   /* колонка id — VARCHAR(40) */
 
+/* ---------- подпись рукописи ----------
+   Одна и та же книга могла приехать с НОВЫМ id (потеря localStorage,
+   второе устройство, старый клиент) — тогда в базе и в каталоге появлялись
+   две одинаковые строки. Подпись — sha1 текста содержательных глав:
+   id глав, время и оформление в неё не входят, поэтому копия с другим id
+   совпадает с оригиналом. */
+function book_sig(array $b): string
+{
+    $parts = [];
+    foreach ((array)($b['chapters'] ?? []) as $ch) {
+        if (!is_array($ch)) continue;
+        if ((string)($ch['kind'] ?? '') === 'notes') continue;   /* Заметки не печатаются */
+        $html = (string)($ch['html'] ?? '');
+        if ($html === '') continue;
+        if (preg_match('/<h1[^>]*>([\s\S]*?)<\/h1>/i', $html, $m)) {
+            $h1 = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if (preg_match('/^памятка$/iu', $h1)) continue;      /* служебная Памятка */
+        }
+        $txt = preg_replace('/<\/(p|h[1-6]|div|li|blockquote)>/i', ' ', $html);
+        $txt = html_entity_decode(strip_tags((string)$txt), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $txt = trim(preg_replace('/\s+/u', ' ', $txt));
+        if ($txt === '') continue;
+        $parts[] = $txt;
+    }
+    return $parts ? sha1(implode("\n", $parts)) : '';
+}
+
+/** Своя книга с тем же названием, автором и тем же текстом глав (или null). */
+function book_twin(string $userId, array $b): ?array
+{
+    $sig = book_sig($b);
+    if ($sig === '') return null;
+    $title  = mb_strtolower(trim((string)($b['title'] ?? '')), 'UTF-8');
+    $author = trim((string)($b['author'] ?? ''));
+    $rows = db_all('SELECT id, title, author, updated, visibility, share_token FROM books WHERE user_id = ?', [$userId]);
+    foreach ($rows as $r) {
+        if (mb_strtolower(trim((string)$r['title']), 'UTF-8') !== $title) continue;
+        if (trim((string)$r['author']) !== $author) continue;
+        $full = db_one('SELECT content FROM books WHERE id = ?', [(string)$r['id']]);
+        $stored = $full ? json_decode((string)$full['content'], true) : null;
+        if (is_array($stored) && book_sig($stored) === $sig) {
+            $r['content'] = (string)$full['content'];
+            return $r;
+        }
+    }
+    return null;
+}
+
 if ($method === 'GET' || $method === 'HEAD') {
     $row = db_one('SELECT content, visibility FROM books WHERE id = ? AND user_id = ?', [$id, $u['id']]);
     if (!$row) json_err(404, 'book not found');
@@ -43,6 +91,21 @@ if ($method === 'PUT' || $method === 'POST') {
         if ((string)$row['user_id'] !== (string)$u['id']) json_err(403, 'not your book');
         if ((int)$row['updated'] > $b['updated']) {
             json_out(['ok' => false, 'stale' => true, 'updated' => (int)$row['updated']]);
+        }
+    } else {
+        /* новая строка с новым id, но у пользователя уже есть эта же
+           рукопись под старым id — обновляем её, а не плодим двойника */
+        $twin = book_twin((string)$u['id'], $b);
+        if ($twin) {
+            $id = (string)$twin['id'];
+            $b['id'] = $id;
+            $row = [
+                'user_id'     => $u['id'],
+                'updated'     => (int)$twin['updated'],
+                'visibility'  => (string)$twin['visibility'],
+                'share_token' => (string)$twin['share_token'],
+                'content'     => (string)$twin['content'],
+            ];
         }
     }
 
@@ -117,6 +180,7 @@ if ($method === 'PUT' || $method === 'POST') {
     }
     json_out([
         'ok' => true,
+        'id' => $id,                 /* сервер мог склеить новую строку со старой */
         'updated' => $b['updated'],
         'visibility' => $b['visibility'],
         'share_token' => $token !== '' ? $token : null,

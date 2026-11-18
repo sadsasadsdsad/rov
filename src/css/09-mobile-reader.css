@@ -17,10 +17,19 @@
   /* ===== библиотека: только полка, без статистики и мишуры ===== */
   .stats-panel{display:none}
   .cv-tools{display:none}
-  /* кнопок нет — объём книги виден всегда */
-  .cover:hover .cv-words,.cover:focus-within .cv-words{opacity:1}
-  .cover.new{display:none}
-  .lib-body{padding:26px 18px 56px;display:flex;flex-direction:column}
+  /* наведения на телефоне нет — кнопка «Добавить обложку» видна всегда,
+     автор уступает ей место в узкой нижней строке */
+  .cv-cover{opacity:1;pointer-events:auto;font-size:0;letter-spacing:0;width:24px;height:24px;padding:0;display:grid;place-items:center}
+  .cv-cover::before{content:"+";font-family:inherit;font-size:15px;font-weight:600;line-height:1}
+  .cv-title{text-shadow:none;padding-bottom:0}
+  .cv-name{font-size:11px;line-height:1.34}
+  .cv-foot{padding-right:28px}
+  .cover.has-img .cv-foot{padding-right:28px}
+  .cv-author{display:none}
+  /* «Новая книга» и «Импорт» остаются и на телефоне: это единственный
+     способ начать рукопись, без них пустая полка — тупик */
+  .cover.new{display:flex}
+  .lib-body{padding:26px 18px 16px;display:flex;flex-direction:column}
   /* на телефоне сначала полка, потом журнал: «Что нового» — не главный
      экран, а книги под ним уходят за сгиб. Порядок задан явно, потому что
      в разметке журнал стоит выше полки */
