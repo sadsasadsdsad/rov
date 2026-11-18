@@ -1,0 +1,1719 @@
+<!doctype html>
+<html lang="en" data-lg-autoinit="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid glass, a vanilla JS lens</title>
+<link rel="stylesheet" href="liquid-glass.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --page: #060913;
+    --ink: #f3f7ff;
+    --muted: #9aa8c4;
+    --line: rgba(255, 255, 255, .12);
+    --line-soft: rgba(255, 255, 255, .07);
+    --panel: #0b1220;
+    --panel-hi: #101a2e;
+    --accent: #7dd3fc;
+    --accent-ink: #041421;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --code-bg: rgba(2, 6, 23, .55);
+  }
+
+  html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.4px) 0 0 / 28px 28px,
+      radial-gradient(900px 620px at 10% -8%, rgba(56, 189, 248, .18), transparent 62%),
+      radial-gradient(820px 560px at 92% -4%, rgba(168, 85, 247, .16), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(37, 99, 235, .12), transparent 65%),
+      var(--page);
+    background-attachment: fixed;
+  }
+
+  a { color: inherit; }
+
+  button:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* Top bar ---------------------------------------------------------------- */
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 22px 0 6px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-decoration: none;
+  }
+
+  .brand-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 8px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, .95), rgba(125, 211, 252, .55) 45%, rgba(139, 92, 246, .65));
+    box-shadow: inset 0 1px 0 #fff, 0 5px 16px -6px rgba(125, 211, 252, .9);
+  }
+
+  .topbar nav {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: .88rem;
+    color: var(--muted);
+  }
+
+  .topbar nav a {
+    text-decoration: none;
+    transition: color .18s ease;
+  }
+
+  .topbar nav a:hover { color: var(--ink); }
+
+  /* Hero ------------------------------------------------------------------- */
+
+  .hero { padding: 52px 0 34px; max-width: 780px; }
+
+  .eyebrow {
+    margin: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: .74rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: currentColor;
+    opacity: .7;
+  }
+
+  .hero h1 {
+    margin: 0 0 20px;
+    font-size: clamp(2.5rem, 5.6vw, 4.35rem);
+    line-height: 1.01;
+    letter-spacing: -.045em;
+    font-weight: 640;
+    text-wrap: balance;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(100deg, #e0f2fe 6%, #7dd3fc 34%, #a78bfa 68%, #f0abfc 96%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 56ch;
+    color: var(--muted);
+    font-size: 1.02rem;
+    line-height: 1.62;
+  }
+
+  /* Workspace -------------------------------------------------------------- */
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 366px;
+    gap: 28px;
+    align-items: start;
+    padding-bottom: 84px;
+  }
+
+  .stage { min-width: 0; display: grid; gap: 20px; }
+
+  /* Lens lab --------------------------------------------------------------- */
+
+  .lab {
+    position: relative;
+    padding: 40px;
+    border-radius: 34px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .12),
+      0 44px 90px -50px rgba(2, 6, 23, .95);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 12px rgba(0, 0, 0, .22);
+    isolation: isolate;
+  }
+
+  .lab[data-lab="stripes"] {
+    background:
+      radial-gradient(120% 110% at 16% -10%, rgba(255, 255, 255, .18), transparent 54%),
+      repeating-linear-gradient(108deg,
+        #f43f5e 0 78px,
+        #f59e0b 78px 156px,
+        #84cc16 156px 234px,
+        #06b6d4 234px 312px,
+        #6366f1 312px 390px);
+  }
+
+  .lab[data-lab="dark"] {
+    background:
+      radial-gradient(620px 420px at 12% 6%, #1d4ed8, transparent 62%),
+      radial-gradient(560px 430px at 88% 96%, #7c3aed, transparent 62%),
+      radial-gradient(circle, rgba(255, 255, 255, .10) 1px, transparent 1.4px) 0 0 / 24px 24px,
+      #050a18;
+  }
+
+  .lab[data-lab="light"] {
+    color: #0b1220;
+    text-shadow: none;
+    background:
+      radial-gradient(680px 440px at 12% 0%, #dbeafe, transparent 62%),
+      radial-gradient(560px 420px at 86% 100%, #fce7f3, transparent 60%),
+      radial-gradient(460px 360px at 60% 40%, #ede9fe, transparent 62%),
+      linear-gradient(155deg, #f8fafc, #e2e8f0);
+  }
+
+  .lab[data-lab="light"] .lg-host > .lg-layer > .lg-surface {
+    /* A white rim has no edge on a pale page, so use a faint dark hairline. */
+    border-color: rgba(15, 23, 42, .18);
+  }
+
+  .lab-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    font-size: .72rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .78;
+  }
+
+  .lab-head .spacer { flex: 1; }
+
+  .lab-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: .66rem;
+    letter-spacing: .1em;
+    opacity: .8;
+  }
+
+  .lab-badge.on::before,
+  .lab-badge.off::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .lab-badge.on::before { background: #4ade80; }
+
+  /* Glass nav inside the lab */
+
+  .lab-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 11px 18px;
+    border-radius: 18px;
+    font-size: .88rem;
+    margin-bottom: 24px;
+  }
+
+  .lab-nav .name {
+    margin-right: auto;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+
+  .lab-nav a { text-decoration: none; opacity: .82; }
+  .lab-nav a:hover { opacity: 1; }
+
+  /* Rack of glass shapes */
+
+  .rack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 30px;
+    height: 64px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    cursor: default;
+    touch-action: manipulation;
+  }
+
+  .pill.sm {
+    height: 56px;
+    padding: 0 24px;
+    font-size: .92rem;
+    font-weight: 550;
+  }
+
+  .pill.lg {
+    height: 84px;
+    padding: 0 42px;
+    font-size: 1.05rem;
+    cursor: pointer;
+  }
+
+  .lens {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: .78rem;
+    letter-spacing: .02em;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .pill:focus-visible,
+  .lens:focus-visible,
+  .chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 22px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: .84rem;
+  }
+
+  .chip b { font-weight: 650; letter-spacing: -.01em; }
+
+  .card {
+    width: 100%;
+    padding: 26px 28px;
+    border-radius: 28px;
+    color: inherit;
+  }
+
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 1.34rem;
+    letter-spacing: -.02em;
+  }
+
+  .card p {
+    margin: 0 0 18px;
+    max-width: 48ch;
+    font-size: .94rem;
+    line-height: 1.6;
+    opacity: .92;
+  }
+
+  .card-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    font-size: .8rem;
+    opacity: .85;
+  }
+
+  .plain-button {
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    background: rgba(255, 255, 255, .10);
+    color: inherit;
+    font: inherit;
+    font-size: .84rem;
+    cursor: pointer;
+  }
+
+  .lab[data-lab="light"] .plain-button {
+    border-color: rgba(15, 23, 42, .18);
+    background: rgba(15, 23, 42, .06);
+    opacity: .9;
+  }
+
+  .plain-button:hover { background: rgba(255, 255, 255, .18); }
+  .lab[data-lab="light"] .plain-button:hover { background: rgba(15, 23, 42, .10); }
+
+  /* Notes ------------------------------------------------------------------ */
+
+  .notes { padding: 2px; }
+
+  .notes h2 {
+    margin: 0 0 14px;
+    font-size: .76rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .check {
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid var(--line-soft);
+    background: rgba(255, 255, 255, .025);
+  }
+
+  .check b {
+    display: block;
+    margin-bottom: 5px;
+    font-size: .87rem;
+    font-weight: 600;
+  }
+
+  .check span {
+    display: block;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.5;
+  }
+
+  /* Settings panel --------------------------------------------------------- */
+
+  .panel {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+    padding: 22px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+    border: 1px solid var(--line);
+    box-shadow: 0 34px 80px -46px rgba(0, 0, 0, 1);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+    overscroll-behavior: contain;
+  }
+
+  .panel:focus { outline: none; }
+
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .16);
+    border-radius: 99px;
+  }
+
+  .sheet-toggle,
+  .sheet-close,
+  .sheet-backdrop,
+  .sheet-handle { display: none; }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 1.02rem;
+    letter-spacing: -.015em;
+  }
+
+  .panel-head .reset-link {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: .78rem;
+    cursor: pointer;
+  }
+
+  .panel .lead {
+    margin: 0;
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.5;
+  }
+
+  .group {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .group h3 {
+    margin: 0 0 11px;
+    font-size: .68rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .control {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .control:last-child { margin-bottom: 0; }
+
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: .82rem;
+  }
+
+  .control output {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: .78rem;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(125, 211, 252, .12);
+    transition: box-shadow .16s ease;
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 6px rgba(125, 211, 252, .16);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 999px;
+  }
+
+  input[type="range"]:disabled { opacity: .4; cursor: default; }
+
+  .segmented {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(2, 6, 23, .6);
+    border: 1px solid var(--line-soft);
+  }
+
+  .seg {
+    position: relative;
+    flex: 1;
+    text-align: center;
+    font-size: .78rem;
+    cursor: pointer;
+  }
+
+  .seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .seg span {
+    display: block;
+    padding: 7px 4px;
+    border-radius: 9px;
+    color: var(--muted);
+    transition: background .16s ease, color .16s ease;
+  }
+
+  .seg input:checked + span {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 650;
+  }
+
+  .seg input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+    font-size: .82rem;
+    cursor: pointer;
+  }
+
+  .switch:last-of-type { margin-bottom: 0; }
+
+  .switch input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  select {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: rgba(2, 6, 23, .55);
+    color: inherit;
+    font: inherit;
+    font-size: .84rem;
+  }
+
+  select option { color: #0b1220; }
+
+  .hint {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: .76rem;
+    line-height: 1.55;
+  }
+
+  .hint code,
+  .panel footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .72rem;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .08);
+    word-break: break-word;
+  }
+
+  .button-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .button-row button {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .16s ease;
+  }
+
+  .button-row button:hover { background: rgba(255, 255, 255, .07); }
+
+  .button-row #toggle {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-ink);
+  }
+
+  .button-row #toggle:hover { filter: brightness(1.06); }
+
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    font-size: .78rem;
+  }
+
+  .facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+  }
+
+  .facts dt { color: var(--muted); }
+
+  .facts dd {
+    margin: 0;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .74rem;
+    word-break: break-word;
+  }
+
+  .contrast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2px;
+  }
+
+  .contrast strong {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+  }
+
+  .contrast .state {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: .68rem;
+    color: var(--muted);
+  }
+
+  .state.ok { color: var(--ok); }
+  .state.warn { color: var(--warn); }
+  .state.bad { color: var(--bad); }
+
+  .code-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+
+  .code-head h3 { margin: 0; }
+
+  .copy-code {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .04);
+    color: var(--muted);
+    font: inherit;
+    font-size: .72rem;
+    cursor: pointer;
+    transition: color .16s ease, background .16s ease;
+  }
+
+  .copy-code:hover {
+    color: var(--ink);
+    background: rgba(255, 255, 255, .09);
+  }
+
+  pre {
+    margin: 0;
+    padding: 13px 14px;
+    border-radius: 13px;
+    border: 1px solid var(--line-soft);
+    background: var(--code-bg);
+    overflow: auto;
+    max-height: 260px;
+    font-size: .7rem;
+    line-height: 1.6;
+  }
+
+  pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  .panel footer {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    font-size: .72rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* Solid and reduced-transparency surfaces use a dark fill in the plugin. */
+  .lg-host.lg-solid,
+  .lg-host.lg-no-backdrop { color: #f8fafc; }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .lg-host { color: #f8fafc; }
+  }
+
+  /* Responsive ------------------------------------------------------------- */
+
+  @media (max-width: 1080px) {
+    .workspace { grid-template-columns: 1fr; }
+    .hero { padding-top: 40px; }
+
+    /* The panel becomes a bottom sheet so the lab stays visible while a
+       control changes. The button is the only fixed element on the page. */
+    .panel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: auto;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      max-height: min(62vh, 620px);
+      border-radius: 24px;
+      background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+      box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .95);
+      transform: translateY(calc(100% + 32px));
+      visibility: hidden;
+      transition: transform .3s cubic-bezier(.2, .7, .3, 1), visibility 0s .3s;
+    }
+
+    html.sheet-open .panel {
+      transform: none;
+      visibility: visible;
+      transition: transform .3s cubic-bezier(.2, .7, .3, 1), visibility 0s;
+    }
+
+    html.sheet-open,
+    html.sheet-open body { overflow: hidden; }
+
+    .sheet-handle {
+      display: block;
+      width: 38px;
+      height: 4px;
+      margin: -6px auto 12px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .22);
+    }
+
+    .sheet-close {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 8px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04);
+      color: var(--ink);
+      font: inherit;
+      font-size: .74rem;
+      cursor: pointer;
+    }
+
+    .sheet-toggle {
+      position: fixed;
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 55;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #0f172a;
+      color: var(--ink);
+      font: inherit;
+      font-size: .84rem;
+      font-weight: 650;
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .9);
+      cursor: pointer;
+      transition: opacity .18s ease, background .16s ease;
+    }
+
+    .sheet-toggle:hover { background: #16213a; }
+    html.sheet-open .sheet-toggle { opacity: 0; pointer-events: none; }
+
+    .sheet-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, .24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    html.sheet-open .sheet-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .shell { padding: 0 18px; }
+    .topbar { padding-top: 18px; }
+    .topbar nav { display: none; }
+    .hero { padding: 36px 0 26px; }
+    .hero h1 { font-size: clamp(2.2rem, 10vw, 3rem); }
+    .lab { padding: 32px; border-radius: 28px; }
+    .lab-nav { gap: 12px; padding: 10px 14px; font-size: .8rem; }
+    .lab-nav a,
+    .lab-nav .name { white-space: nowrap; }
+    .rack { gap: 11px; }
+    .pill.lg { width: 100%; order: 3; }
+    .lens { width: 92px; height: 92px; }
+    .checks { grid-template-columns: 1fr; }
+    .card { padding: 22px; }
+    .panel { padding: 18px; border-radius: 22px; }
+  }
+
+  @media (max-width: 400px) {
+    .lab-nav { gap: 8px; padding: 9px 11px; }
+    .lab-nav .name { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="shell topbar">
+  <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span>Liquid glass</a>
+  <nav aria-label="Page">
+    <a href="#lab">Lens lab</a>
+    <a href="#notes">Details</a>
+    <a href="#settings">Settings</a>
+  </nav>
+</header>
+
+<main class="shell" id="top">
+  <section class="hero">
+    <p class="eyebrow">Vanilla JS, no dependencies</p>
+    <h1>Light bends at the <em>edge.</em></h1>
+    <p class="lede">A small plugin that gives any element a refractive glass surface. Five layers, one SVG map, and a press state that reuses the filter instead of rebuilding it.</p>
+  </section>
+
+  <div class="workspace">
+    <section class="stage">
+      <div class="lab" id="lab" data-lab="stripes">
+        <div class="lab-head">
+          <span>Lens lab</span>
+          <span class="spacer"></span>
+          <span class="lab-badge" id="badge">warming up</span>
+        </div>
+
+        <nav class="lab-nav" id="nav" aria-label="Demo navigation">
+          <span class="name">Glass UI</span>
+          <a href="#lab">Overview</a>
+          <a href="#lab">Pricing</a>
+          <a href="#lab">Sign in</a>
+        </nav>
+
+        <div class="rack" id="rack">
+          <span class="pill sm" id="pill">Menu</span>
+          <button class="pill lg" id="action" type="button">Add to cart</button>
+          <button class="lens" id="lens" type="button">Press</button>
+        </div>
+
+        <span class="chip" id="chip" data-liquid-glass data-lg-intensity="vision" data-lg-radius="999">
+          <b>Data attribute</b> chip
+        </span>
+
+        <article class="card" id="card">
+          <h2>Color bends at the rim</h2>
+          <p>The bands squeeze and fold along the edge while the middle stays clear. Text keeps its shape because content sits above the glass.</p>
+          <div class="card-row">
+            <button class="plain-button" id="tap" type="button">Taps: 0</button>
+            <span>Plain button inside the glass</span>
+          </div>
+        </article>
+      </div>
+
+      <section class="notes" id="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">What to check</h2>
+        <div class="checks">
+          <div class="check">
+            <b>The rim folds</b>
+            <span>Colored bands compress and reverse at the edge. A plain blur means the browser uses the frost fallback.</span>
+          </div>
+          <div class="check">
+            <b>The weight is even</b>
+            <span>The rim keeps the same width on all sides. Bending on one side only means the map is stretched.</span>
+          </div>
+          <div class="check">
+            <b>Resize stays sharp</b>
+            <span>The filter rebuilds with a new id, so a resized element keeps its edge instead of reusing an old map.</span>
+          </div>
+          <div class="check">
+            <b>Clicks still land</b>
+            <span>The counter and the action button respond. The glass layer never takes pointer events.</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <aside class="panel" id="settings" tabindex="-1" aria-label="Settings">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <div class="panel-head">
+        <h2>Settings</h2>
+        <button class="reset-link" id="reset" type="button">Reset</button>
+        <button class="sheet-close" id="sheetClose" type="button">Close</button>
+      </div>
+      <p class="lead">Every control maps to one plugin option. The code at the bottom follows.</p>
+
+      <div class="group">
+        <h3>Background</h3>
+        <div class="segmented" role="radiogroup" aria-label="Lab background">
+          <label class="seg"><input type="radio" name="lab" value="light"><span>Light</span></label>
+          <label class="seg"><input type="radio" name="lab" value="dark"><span>Dark</span></label>
+          <label class="seg"><input type="radio" name="lab" value="stripes" checked><span>Stripes</span></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Intensity</h3>
+        <div class="segmented" role="radiogroup" aria-label="Intensity">
+          <label class="seg"><input type="radio" name="intensity" value="subtle"><span>Subtle</span></label>
+          <label class="seg"><input type="radio" name="intensity" value="vivid" checked><span>Vivid</span></label>
+          <label class="seg"><input type="radio" name="intensity" value="vision"><span>Vision</span></label>
+        </div>
+        <p class="hint">A preset fills the sliders. The values stay editable after.</p>
+      </div>
+
+      <div class="group">
+        <h3>Lens</h3>
+        <div class="control">
+          <label for="refractionPct">Refraction <output id="refractionPctOut">50%</output></label>
+          <input type="range" id="refractionPct" min="0" max="100" step="1" value="50">
+        </div>
+        <div class="control">
+          <label for="depth">Depth <output id="depthOut">55</output></label>
+          <input type="range" id="depth" min="0" max="100" step="1" value="55">
+        </div>
+        <div class="control">
+          <label for="dispersion">Dispersion <output id="dispersionOut">0</output></label>
+          <input type="range" id="dispersion" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="control">
+          <label for="splay">Splay <output id="splayOut">0</output></label>
+          <input type="range" id="splay" min="0" max="100" step="1" value="0">
+        </div>
+        <p class="hint">Depth sets how far the bend reaches into the glass. Splay softens the bend.</p>
+      </div>
+
+      <div class="group">
+        <h3>Light and surface</h3>
+        <div class="control">
+          <label for="lightAngle">Light angle <output id="lightAngleOut">-45&deg;</output></label>
+          <input type="range" id="lightAngle" min="-180" max="180" step="1" value="-45">
+        </div>
+        <div class="control">
+          <label for="light">Rim light <output id="lightOut">100%</output></label>
+          <input type="range" id="light" min="0" max="100" step="1" value="100">
+        </div>
+        <div class="control">
+          <label for="blur">Frost blur <output id="blurOut">2 px</output></label>
+          <input type="range" id="blur" min="0" max="24" step="1" value="2">
+        </div>
+        <div class="control">
+          <label for="saturate">Saturation <output id="saturateOut">185%</output></label>
+          <input type="range" id="saturate" min="100" max="250" step="5" value="185">
+        </div>
+        <div class="control">
+          <label for="opacity">Tint <output id="opacityOut">0.24</output></label>
+          <input type="range" id="opacity" min="0" max="1" step="0.02" value="0.24">
+        </div>
+        <div class="control">
+          <label for="radius">Card radius <output id="radiusOut">auto</output></label>
+          <input type="range" id="radius" min="0" max="40" step="1" value="28" disabled>
+        </div>
+        <label class="switch"><input type="checkbox" id="radiusAuto" checked> Use the element border-radius</label>
+      </div>
+
+      <div class="group">
+        <h3>Behavior</h3>
+        <label class="switch"><input type="checkbox" id="refraction" checked> Refraction at the edge</label>
+        <label class="switch"><input type="checkbox" id="press" checked> Soft press</label>
+        <label class="switch"><input type="checkbox" id="animated"> Slow specular sheen</label>
+        <label class="switch"><input type="checkbox" id="respect" checked> Respect reduced transparency</label>
+        <div class="control" style="margin-top:10px">
+          <label for="fallback">Fallback when glass cannot render</label>
+          <select id="fallback">
+            <option value="frost" selected>Frosted glass</option>
+            <option value="solid">Solid surface</option>
+          </select>
+        </div>
+        <div class="button-row">
+          <button id="toggle" type="button">Remove glass</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Browser support</h3>
+        <dl class="facts">
+          <div><dt>backdrop-filter</dt><dd id="factBackdrop">...</dd></div>
+          <div><dt>refraction</dt><dd id="factSvg">...</dd></div>
+          <div><dt>filter id</dt><dd id="factFilter">...</dd></div>
+          <div><dt>tint</dt><dd id="factTint">...</dd></div>
+        </dl>
+      </div>
+
+      <div class="group">
+        <h3>Text contrast</h3>
+        <div class="contrast">
+          <strong id="ratio">n/a</strong>
+          <span class="state" id="ratioState">waiting</span>
+        </div>
+        <p class="hint" id="ratioNote">Apply the glass to read the tint.</p>
+      </div>
+
+      <div class="group">
+        <div class="code-head">
+          <h3>Options code</h3>
+          <button class="copy-code" id="copyCode" type="button">Copy</button>
+        </div>
+        <pre><code id="code">...</code></pre>
+      </div>
+
+      <footer>
+        Refraction needs a displaced copy of the backdrop, which today means Chromium. Safari, iOS and Firefox get the frost layer. The solid fallback removes transparency entirely.
+      </footer>
+    </aside>
+  </div>
+</main>
+
+<div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true"></div>
+<button class="sheet-toggle" id="sheetToggle" type="button" aria-controls="settings" aria-expanded="false">Settings</button>
+
+<script src="liquid-glass.umd.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lab = $('lab');
+  var targets = {
+    card: $('card'),
+    nav: $('nav'),
+    button: $('action'),
+    lens: $('lens'),
+    pill: $('pill')
+  };
+  var targetKeys = ['card', 'nav', 'button', 'lens', 'pill'];
+  var chip = $('chip');
+  var sheetToggle = $('sheetToggle');
+  var sheetClose = $('sheetClose');
+  var sheetBackdrop = $('sheetBackdrop');
+  var sheetQuery = window.matchMedia ? window.matchMedia('(max-width: 1080px)') : null;
+  var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+
+  var PRESETS = {
+    subtle: { blur: 4, saturate: 150, opacity: 0.18 },
+    vivid: { blur: 2, saturate: 185, opacity: 0.24 },
+    vision: { blur: 1, saturate: 205, opacity: 0.30 }
+  };
+
+  var DEFAULTS = {
+    lab: 'stripes',
+    intensity: 'vivid',
+    blur: 2,
+    saturate: 185,
+    opacity: 0.24,
+    radius: 28,
+    radiusAuto: true,
+    refraction: true,
+    refractionPct: 50,
+    depth: 55,
+    dispersion: 0,
+    splay: 0,
+    lightAngle: -45,
+    light: 100,
+    press: true,
+    animated: false,
+    fallback: 'frost',
+    respect: true
+  };
+
+  var state = {};
+  for (var key in DEFAULTS) state[key] = DEFAULTS[key];
+
+  var SAMPLES = {
+    light: ['#f8fafc', '#dbeafe', '#fce7f3', '#e2e8f0'],
+    dark: ['#050a18', '#1d4ed8', '#7c3aed', '#0f172a'],
+    stripes: ['#f43f5e', '#f59e0b', '#84cc16', '#06b6d4', '#6366f1']
+  };
+  var INK = { light: '#0b1220', dark: '#f8fafc', stripes: '#ffffff' };
+
+  var mounted = false;
+
+  function optionsFor(name) {
+    var options = {
+      intensity: state.intensity,
+      blur: state.blur,
+      saturate: state.saturate,
+      opacity: state.opacity,
+      refraction: state.refraction,
+      refractionStrength: state.refraction ? state.refractionPct / 50 : 0,
+      depth: state.depth,
+      dispersion: state.dispersion,
+      splay: state.splay,
+      lightAngle: state.lightAngle,
+      lightIntensity: state.light / 100,
+      press: state.press,
+      animated: state.animated,
+      fallback: state.fallback,
+      respectReducedTransparency: state.respect
+    };
+    if (name === 'card') options.radius = state.radiusAuto ? 'auto' : state.radius;
+    else if (name === 'lens') options.radius = '50%';
+    return options;
+  }
+
+  function mount() {
+    if (mounted) return;
+    LiquidGlass.apply(chip);
+    for (var i = 0; i < targetKeys.length; i++) {
+      var name = targetKeys[i];
+      LiquidGlass.apply(targets[name], optionsFor(name));
+    }
+    mounted = true;
+  }
+
+  function unmount() {
+    LiquidGlass.destroyAll();
+    mounted = false;
+  }
+
+  function syncInstances() {
+    if (!mounted) return;
+    for (var i = 0; i < targetKeys.length; i++) {
+      var name = targetKeys[i];
+      var node = targets[name];
+      var instance = LiquidGlass.get(node);
+      if (instance) instance.update(optionsFor(name));
+      else LiquidGlass.apply(node, optionsFor(name));
+    }
+  }
+
+  function updateOutputs() {
+    $('blurOut').textContent = state.blur + ' px';
+    $('saturateOut').textContent = state.saturate + '%';
+    $('opacityOut').textContent = state.opacity.toFixed(2);
+    $('radiusOut').textContent = state.radiusAuto ? 'auto' : state.radius + ' px';
+    $('radius').disabled = state.radiusAuto;
+    $('radius').value = state.radius;
+    $('radiusAuto').checked = state.radiusAuto;
+    $('fallback').value = state.fallback;
+    $('refraction').checked = state.refraction;
+    $('refractionPctOut').textContent = state.refractionPct + '%';
+    $('refractionPct').value = state.refractionPct;
+    $('refractionPct').disabled = !state.refraction;
+    $('depthOut').textContent = state.depth;
+    $('depth').value = state.depth;
+    $('dispersionOut').textContent = state.dispersion;
+    $('dispersion').value = state.dispersion;
+    $('splayOut').textContent = state.splay;
+    $('splay').value = state.splay;
+    $('lightAngleOut').textContent = state.lightAngle + '\u00b0';
+    $('lightAngle').value = state.lightAngle;
+    $('lightOut').textContent = state.light + '%';
+    $('light').value = state.light;
+    $('press').checked = state.press;
+    $('animated').checked = state.animated;
+    $('respect').checked = state.respect;
+  }
+
+  function syncControls() {
+    var radios = document.querySelectorAll('input[name="intensity"]');
+    for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === state.intensity;
+    $('blur').value = state.blur;
+    $('saturate').value = state.saturate;
+    $('opacity').value = state.opacity;
+    updateOutputs();
+  }
+
+  function setSheet(open) {
+    if (open && sheetQuery && !sheetQuery.matches) return;
+    var panel = $('settings');
+    if (open) {
+      // Keep the lens rack in view above the sheet. The jump uses the
+      // stylesheet's smooth scroll, so turn it off for this one move.
+      var root = document.documentElement;
+      var ease = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      lab.scrollIntoView({ block: 'start' });
+      root.style.scrollBehavior = ease;
+      root.classList.add('sheet-open');
+      sheetToggle.setAttribute('aria-expanded', 'true');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      panel.focus({ preventScroll: true });
+    } else {
+      var restore = panel.contains(document.activeElement);
+      document.documentElement.classList.remove('sheet-open');
+      sheetToggle.setAttribute('aria-expanded', 'false');
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-modal');
+      if (restore && sheetQuery && sheetQuery.matches) sheetToggle.focus();
+    }
+  }
+
+  function codeText() {
+    return [
+      'const glass = new LiquidGlass(card, {',
+      "  intensity: '" + state.intensity + "',",
+      '  blur: ' + state.blur + ',',
+      '  saturate: ' + state.saturate + ',',
+      '  opacity: ' + state.opacity + ',',
+      '  radius: ' + (state.radiusAuto ? "'auto'" : state.radius) + ',',
+      '  refraction: ' + state.refraction + ',',
+      '  refractionStrength: ' + (state.refraction ? (state.refractionPct / 50).toFixed(2) : '0') + ',',
+      '  depth: ' + state.depth + ',',
+      '  dispersion: ' + state.dispersion + ',',
+      '  splay: ' + state.splay + ',',
+      '  lightAngle: ' + state.lightAngle + ',',
+      '  lightIntensity: ' + (state.light / 100).toFixed(2) + ',',
+      '  press: ' + state.press + ',',
+      '  animated: ' + state.animated + ',',
+      "  fallback: '" + state.fallback + "'",
+      '});',
+      '',
+      '// The nav, pills and lens share these values.',
+      '// Their radius stays automatic. The lens forces 50 percent.',
+      '// The chip reads its options from data attributes:',
+      'LiquidGlass.apply(chip);'
+    ].join('\n');
+  }
+
+  function parseColor(value) {
+    var text = String(value || '').trim();
+    var hex = text.match(/^#([0-9a-f]{6})$/i);
+    if (hex) {
+      var h = hex[1];
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16),
+        a: 1
+      };
+    }
+    var rgba = text.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)$/i);
+    if (rgba) {
+      return {
+        r: +rgba[1],
+        g: +rgba[2],
+        b: +rgba[3],
+        a: rgba[4] == null ? 1 : +rgba[4]
+      };
+    }
+    return null;
+  }
+
+  function blend(over, under) {
+    var a = over.a + under.a * (1 - over.a);
+    if (!a) return { r: 0, g: 0, b: 0, a: 0 };
+    return {
+      r: (over.r * over.a + under.r * under.a * (1 - over.a)) / a,
+      g: (over.g * over.a + under.g * under.a * (1 - over.a)) / a,
+      b: (over.b * over.a + under.b * under.a * (1 - over.a)) / a,
+      a: a
+    };
+  }
+
+  function luminance(c) {
+    var channel = function (v) {
+      v /= 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+  }
+
+  function ratio(a, b) {
+    var la = luminance(a);
+    var lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function estimateContrast(instance) {
+    var tint = instance.getComputedGlassTint();
+    var tintColor = parseColor(tint.css);
+    if (!tintColor) return null;
+    var theme = lab.getAttribute('data-lab') || 'stripes';
+    var ink = parseColor(tint.solid ? '#f8fafc' : INK[theme]);
+    if (!ink) return null;
+    if (tint.solid) return { value: ratio(ink, tintColor), solid: true };
+    var worst = 21;
+    var samples = SAMPLES[theme];
+    for (var i = 0; i < samples.length; i++) {
+      var sample = parseColor(samples[i]);
+      if (!sample) continue;
+      worst = Math.min(worst, ratio(ink, blend(tintColor, sample)));
+    }
+    return { value: worst, solid: false };
+  }
+
+  function render() {
+    var cardGlass = LiquidGlass.get(targets.card);
+    var tint = cardGlass ? cardGlass.getComputedGlassTint() : null;
+    var badge = $('badge');
+
+    $('factBackdrop').textContent = LiquidGlass.supports.backdropFilter ? 'yes' : 'no';
+    $('factSvg').textContent = LiquidGlass.supports.refraction ? 'yes' : 'no';
+    $('factFilter').textContent = cardGlass && cardGlass.filterEntry ? cardGlass.filterEntry.id : 'frost only';
+    $('factTint').textContent = tint ? tint.css : 'n/a';
+
+    var on = !!(cardGlass && cardGlass.element.classList.contains('lg-refract'));
+    badge.textContent = on ? 'refraction on' : 'frost fallback';
+    badge.className = 'lab-badge ' + (on ? 'on' : 'off');
+
+    var ratioBox = $('ratio');
+    var stateBox = $('ratioState');
+    var note = $('ratioNote');
+    var result = cardGlass ? estimateContrast(cardGlass) : null;
+
+    stateBox.className = 'state';
+
+    if (!result) {
+      ratioBox.textContent = 'n/a';
+      stateBox.textContent = 'waiting';
+      note.textContent = 'Apply the glass to read the tint.';
+    } else {
+      ratioBox.textContent = result.value.toFixed(2) + ':1';
+      if (result.value >= 7) {
+        stateBox.textContent = 'AAA';
+        stateBox.classList.add('ok');
+      } else if (result.value >= 4.5) {
+        stateBox.textContent = 'AA';
+        stateBox.classList.add('ok');
+      } else if (result.value >= 3) {
+        stateBox.textContent = 'AA large';
+        stateBox.classList.add('warn');
+      } else {
+        stateBox.textContent = 'below AA';
+        stateBox.classList.add('bad');
+      }
+      if (result.solid) {
+        note.textContent = 'The surface is opaque, so this ratio is exact for the fill color.';
+      } else if (result.value < 3) {
+        note.textContent = 'Small text on this background needs more tint or the solid fallback. The estimate covers the theme colors, not every pixel.';
+      } else {
+        note.textContent = 'Estimated from the tint over the theme colors. Pixels behind the glass decide the real value.';
+      }
+    }
+
+    $('code').textContent = codeText();
+    $('toggle').textContent = mounted ? 'Remove glass' : 'Apply glass';
+  }
+
+  var renderTimer = 0;
+  function scheduleRender() {
+    clearTimeout(renderTimer);
+    render();
+    // The filter is built in a timeout, so the first readout would still say
+    // "frost only". Read again once the rebuild has had time to run.
+    renderTimer = setTimeout(render, 160);
+  }
+
+  var commitFrame = 0;
+  function commit() {
+    updateOutputs();
+    if (commitFrame) return;
+    commitFrame = raf(function () {
+      commitFrame = 0;
+      syncInstances();
+      scheduleRender();
+    });
+  }
+
+  document.querySelectorAll('input[name="lab"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (!radio.checked) return;
+      state.lab = radio.value;
+      lab.setAttribute('data-lab', radio.value);
+      render();
+    });
+  });
+
+  document.querySelectorAll('input[name="intensity"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (!radio.checked) return;
+      state.intensity = radio.value;
+      var preset = PRESETS[radio.value];
+      state.blur = preset.blur;
+      state.saturate = preset.saturate;
+      state.opacity = preset.opacity;
+      $('blur').value = state.blur;
+      $('saturate').value = state.saturate;
+      $('opacity').value = state.opacity;
+      commit();
+    });
+  });
+
+  $('blur').addEventListener('input', function (event) {
+    state.blur = +event.target.value;
+    commit();
+  });
+
+  $('saturate').addEventListener('input', function (event) {
+    state.saturate = +event.target.value;
+    commit();
+  });
+
+  $('opacity').addEventListener('input', function (event) {
+    state.opacity = +event.target.value;
+    commit();
+  });
+
+  $('radius').addEventListener('input', function (event) {
+    state.radius = +event.target.value;
+    commit();
+  });
+
+  $('radiusAuto').addEventListener('change', function (event) {
+    state.radiusAuto = event.target.checked;
+    commit();
+  });
+
+  $('refraction').addEventListener('change', function (event) {
+    state.refraction = event.target.checked;
+    commit();
+  });
+
+  $('refractionPct').addEventListener('input', function (event) {
+    state.refractionPct = +event.target.value;
+    commit();
+  });
+
+  $('depth').addEventListener('input', function (event) {
+    state.depth = +event.target.value;
+    commit();
+  });
+
+  $('dispersion').addEventListener('input', function (event) {
+    state.dispersion = +event.target.value;
+    commit();
+  });
+
+  $('splay').addEventListener('input', function (event) {
+    state.splay = +event.target.value;
+    commit();
+  });
+
+  $('lightAngle').addEventListener('input', function (event) {
+    state.lightAngle = +event.target.value;
+    commit();
+  });
+
+  $('light').addEventListener('input', function (event) {
+    state.light = +event.target.value;
+    commit();
+  });
+
+  $('press').addEventListener('change', function (event) {
+    state.press = event.target.checked;
+    commit();
+  });
+
+  $('animated').addEventListener('change', function (event) {
+    state.animated = event.target.checked;
+    commit();
+  });
+
+  $('respect').addEventListener('change', function (event) {
+    state.respect = event.target.checked;
+    commit();
+  });
+
+  $('fallback').addEventListener('change', function (event) {
+    state.fallback = event.target.value;
+    commit();
+  });
+
+  $('copyCode').addEventListener('click', function () {
+    var button = $('copyCode');
+    var text = $('code').textContent;
+    var timer = 0;
+    function done() {
+      button.textContent = 'Copied';
+      clearTimeout(timer);
+      timer = setTimeout(function () { button.textContent = 'Copy'; }, 1400);
+    }
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      area.style.pointerEvents = 'none';
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      if (ok) done();
+      else {
+        button.textContent = 'Copy failed';
+        clearTimeout(timer);
+        timer = setTimeout(function () { button.textContent = 'Copy'; }, 1600);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  sheetToggle.addEventListener('click', function () { setSheet(true); });
+  sheetClose.addEventListener('click', function () { setSheet(false); });
+  sheetBackdrop.addEventListener('click', function () { setSheet(false); });
+
+  document.addEventListener('keydown', function (event) {
+    if (!document.documentElement.classList.contains('sheet-open')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setSheet(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    var nodes = document.querySelectorAll('#settings button, #settings input, #settings select, #settings a[href], #settings [tabindex]:not([tabindex="-1"])');
+    var list = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (!nodes[i].disabled) list.push(nodes[i]);
+    }
+    if (!list.length) return;
+    var first = list[0];
+    var last = list[list.length - 1];
+    if (document.activeElement === $('settings')) {
+      if (event.shiftKey) {
+        event.preventDefault();
+        last.focus();
+      }
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  if (sheetQuery && sheetQuery.addEventListener) {
+    sheetQuery.addEventListener('change', function () {
+      if (!sheetQuery.matches) setSheet(false);
+    });
+  }
+
+  $('toggle').addEventListener('click', function () {
+    if (mounted) unmount();
+    else mount();
+    scheduleRender();
+  });
+
+  $('reset').addEventListener('click', function () {
+    for (var key in DEFAULTS) state[key] = DEFAULTS[key];
+    lab.setAttribute('data-lab', 'stripes');
+    document.querySelectorAll('input[name="lab"]').forEach(function (radio) {
+      radio.checked = radio.value === 'stripes';
+    });
+    unmount();
+    syncControls();
+    mount();
+    scheduleRender();
+  });
+
+  var taps = 0;
+  $('tap').addEventListener('click', function () {
+    taps++;
+    $('tap').textContent = 'Taps: ' + taps;
+  });
+
+  $('action').addEventListener('click', function () {
+    var button = $('action');
+    button.textContent = 'Added to cart';
+    setTimeout(function () { button.textContent = 'Add to cart'; }, 1400);
+  });
+
+  syncControls();
+
+  var startLab = new URLSearchParams(location.search).get('lab');
+  if (startLab && ['light', 'dark', 'stripes'].indexOf(startLab) >= 0) {
+    state.lab = startLab;
+    lab.setAttribute('data-lab', startLab);
+    document.querySelectorAll('input[name="lab"]').forEach(function (radio) {
+      radio.checked = radio.value === startLab;
+    });
+  }
+
+  mount();
+  scheduleRender();
+
+  window.addEventListener('resize', scheduleRender, { passive: true });
+})();
+</script>
+</body>
+</html>

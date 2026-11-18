@@ -1,0 +1,45 @@
+{
+  "name": "liquid-glass",
+  "version": "1.0.0",
+  "description": "iOS-style liquid glass for any DOM element, with SVG refraction and clean fallbacks.",
+  "type": "module",
+  "main": "dist/liquid-glass.min.js",
+  "module": "liquid-glass.js",
+  "style": "liquid-glass.css",
+  "exports": {
+    ".": {
+      "import": "./liquid-glass.js",
+      "require": "./dist/liquid-glass.min.js",
+      "default": "./liquid-glass.js"
+    },
+    "./css": "./liquid-glass.css",
+    "./dist/*": "./dist/*"
+  },
+  "files": [
+    "liquid-glass.js",
+    "liquid-glass.css",
+    "liquid-glass.umd.js",
+    "build.mjs",
+    "minify.mjs",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "minify": "node minify.mjs",
+    "build:all": "node build.mjs && node minify.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "terser": "^5.51.0"
+  },
+  "keywords": [
+    "glass",
+    "liquid-glass",
+    "backdrop-filter",
+    "svg-filter",
+    "ui"
+  ],
+  "license": "MIT"
+}
