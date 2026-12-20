@@ -1,0 +1,58 @@
+/* 15-canvas.css — пейджер «текст ⇄ схемы» и рельс заметок */
+#pager{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--bg)}
+#pgTrack{display:flex;height:100%;width:100%}
+.pg-page{flex:0 0 100%;min-width:0;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.pg-page #scroller{flex:1;min-height:0}
+/* страницы — один непрерывный лист без шва: граница живёт только в самой
+   прокрутке (ручка pgGrip/pgBack), а не на стыке полотен */
+#cvFrame{flex:1;width:100%;border:0;display:block;background:var(--bg);color-scheme:normal}
+#pager.dragging #cvFrame{pointer-events:none}
+#pager.peek:not(.open) #pgTrack{transform:translate3d(-14px,0,0);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+
+/* ручки: правая — открыть схемы, левая — вернуться к тексту */
+#pgGrip,#pgBack{position:absolute;top:25%;bottom:25%;width:16px;z-index:40;cursor:ew-resize;touch-action:none;outline:none}
+#pgGrip{right:0}#pgBack{left:0;display:none}
+#pager.open #pgGrip{display:none}#pager.open #pgBack{display:block}
+#pgGrip::before,#pgBack::before{content:"";position:absolute;top:50%;margin-top:-32px;height:64px;width:3px;border-radius:2px;background:var(--line);opacity:.55;transition:opacity .2s,background .2s,height .25s,margin-top .25s}
+#pgGrip::before{right:5px}#pgBack::before{left:5px}
+#pgGrip:hover::before,#pgGrip:focus-visible::before,#pgBack:hover::before,#pgBack:focus-visible::before,#pager.dragging #pgGrip::before,#pager.dragging #pgBack::before{background:var(--accent);opacity:1;height:96px;margin-top:-48px}
+body.zen #pgGrip,body.reader #pgGrip,body.reader #pgBack,body.ro #pgGrip,body.ro #pgBack,body.no-canvas #pgGrip{display:none}
+body.reader #btnCanvas,body.ro #btnCanvas,body.no-canvas #btnCanvas{display:none}
+/* список глав слева — для схемы не нужен: над пустым полем холста он
+   выглядел как чужой обрывок разметки, а не как часть композиции */
+body.cv-open aside,body.pg-drag aside{display:none}
+body.cv-open #edRz,body.cv-open #marksRail,body.pg-drag #edRz,body.pg-drag #marksRail{display:none}
+#btnCanvas.on{color:var(--accent);background:var(--sel)}
+
+/* ===== рельс заметок: сводка по книге, видна и над текстом, и над схемой —
+   поэтому стоит у самого края страницы, рядом с ручкой «потянуть к схеме»:
+   заметки и схема живут у одного и того же края. ===== */
+#nbRail{position:absolute;z-index:39;right:20px;top:72px;width:250px;max-width:calc(100% - 44px);max-height:min(34vh,340px);display:flex;flex-direction:column;gap:7px;align-items:flex-end;overflow-y:auto;overflow-x:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility .22s;scrollbar-width:none}
+#nbRail::-webkit-scrollbar{display:none}
+#nbRail.on{opacity:1;visibility:visible}
+/* когда открыт холст, заметки живут одной колонкой слева (внутри холста) —
+   правый рельс там дублировал бы их */
+body.cv-open #nbRail{display:none}
+/* контейнер шире, чем чип, но не ловит клики сам: ловят только чипы; чип
+   разворачивается влево и никогда не выходит за правый край */
+.nb-chip{pointer-events:auto;display:flex;align-items:center;height:26px;width:32px;max-width:100%;padding:0 9px;border:0;outline:none;background:none;border-radius:var(--r-md);cursor:pointer;flex:0 0 auto;text-align:left;font-family:var(--f-ui);font-size:11px;letter-spacing:.02em;color:var(--ink3);overflow:hidden;transition:color .16s,width .28s cubic-bezier(.2,.7,.2,1),background-color .16s,box-shadow .16s}
+.nb-chip .d{flex:0 0 auto;width:14px;height:2px;border-radius:var(--r-xs);background:currentColor;opacity:.9}
+.nb-chip .t{flex:1 1 auto;min-width:0;max-width:0;opacity:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:margin-left .28s cubic-bezier(.2,.7,.2,1),opacity .2s .04s}
+#nbRail:hover .nb-chip,#nbRail:focus-within .nb-chip{width:100%;color:var(--ink2);background:var(--card-glass);box-shadow:var(--shadow-sm);padding:0 12px}
+#nbRail:hover .nb-chip .t,#nbRail:focus-within .nb-chip .t{max-width:none;opacity:1;margin-left:9px}
+.nb-chip:hover{color:var(--accent)}
+.nb-chip:focus-visible{color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@media (max-width:880px){#nbRail{display:none!important}}
+
+/* ===== заметка на полях: тот же жёлтый узел, что и на холсте (04-editor.css),
+   но в потоке текста он не растягивается во всю ширину, а плывёт в поле
+   справа — напротив места, где её создали; видно и как читаешь дальше. ===== */
+#editor.nb-side .nb{float:right;clear:right;box-sizing:border-box;width:var(--nb-w,236px);margin:.2em calc(-1*(var(--nb-w,236px) + 30px)) 1.2em 0;font-size:11.5px;padding:10px 12px 9px 13px}
+#editor.nb-side .nb::before{left:13px}
+@media (prefers-reduced-motion:reduce){#pager.peek:not(.open) #pgTrack{transition:none}}
+
+/* текст заметок не подсвечивается, пока выделение начато в тексте главы
+   (Chrome игнорирует user-select внутри редактируемой области — поэтому
+   гасим именно подсветку; при копировании заметки вырезает 29-canvas.js).
+   Клик внутрь заметки включает .sel-note — тогда заметка выделяется как обычно. */
+#editor:not(.sel-note) .nb::selection,#editor:not(.sel-note) .nb *::selection{background:transparent;color:inherit}

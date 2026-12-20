@@ -1,0 +1,151 @@
+/* ==========================================================================
+ * 16-rate.css — ОЦЕНКА ФРАЗ: подложки, подсказка «8 / 10», сводка и легенда,
+ *   кнопки в шапке редактора и читалке.
+ * Проект: «Черновик» — веб-редактор рукописей.
+ * Что описывает: палитру оценок по темам (день/сепия/ночь), оверлей
+ *   #rateLayer/.rate-u (под #editor, DOM не мутируется), подсказку #rateTip,
+ *   сводку #rateSum с легендой и прогрессом, компактную кнопку #rdRate,
+ *   адаптацию под читалку/zen/печать.
+ * Ключевое: --rate-b0..4 (мягкие подложки), --rate-c0..4 (акцентные точки),
+ *   .rate-layer, .rate-u, .rate-tip, .rate-sum, #btnRate, #rdRate.
+ * Порядок: после 15-canvas.css.
+ * ========================================================================== */
+:root{
+  --rate-b0:rgba(196,71,58,.20);    /* 1–2  приглушённый красный */
+  --rate-b1:rgba(199,122,44,.20);   /* 3–4  оранжевый */
+  --rate-b2:rgba(201,166,42,.23);   /* 5–6  янтарный */
+  --rate-b3:rgba(112,164,70,.20);   /* 7–8  светло-зелёный */
+  --rate-b4:rgba(63,154,98,.22);    /* 9–10 зелёный */
+  --rate-c0:#b84a3a;
+  --rate-c1:#bd742c;
+  --rate-c2:#b99722;
+  --rate-c3:#5f9a3f;
+  --rate-c4:#2f9160;
+}
+[data-theme="dark"]{
+  --rate-b0:rgba(229,93,78,.26);
+  --rate-b1:rgba(232,145,66,.24);
+  --rate-b2:rgba(224,184,78,.22);
+  --rate-b3:rgba(126,184,94,.22);
+  --rate-b4:rgba(80,182,126,.25);
+  --rate-c0:#ef7b6b;
+  --rate-c1:#efaa63;
+  --rate-c2:#e6c96c;
+  --rate-c3:#9ccf77;
+  --rate-c4:#6fc996;
+}
+[data-theme="sepia"]{
+  --rate-b0:rgba(178,62,46,.21);
+  --rate-b1:rgba(171,104,33,.21);
+  --rate-b2:rgba(170,138,26,.23);
+  --rate-b3:rgba(94,143,58,.21);
+  --rate-b4:rgba(45,131,84,.23);
+  --rate-c0:#a6402f;
+  --rate-c1:#9d6421;
+  --rate-c2:#977e1c;
+  --rate-c3:#507c34;
+  --rate-c4:#2d744c;
+}
+
+/* ── Подложки под предложениями: оверлей-слой в #scroller, под #editor ── */
+.rate-layer{
+  position:absolute;left:0;top:0;width:100%;height:0;
+  z-index:0;overflow:visible;pointer-events:none;
+}
+.rate-u{
+  position:absolute;display:block;
+  border-radius:4px;
+  background:var(--rate-b2);
+  pointer-events:none;
+  transition:background-color .25s ease;
+}
+.rate-u.rate-b0{background:var(--rate-b0)}
+.rate-u.rate-b1{background:var(--rate-b1)}
+.rate-u.rate-b2{background:var(--rate-b2)}
+.rate-u.rate-b3{background:var(--rate-b3)}
+.rate-u.rate-b4{background:var(--rate-b4)}
+body.zen .rate-layer{opacity:.55}
+
+/* ── Подсказка с баллом ───────────────────────────────────────────────── */
+.rate-tip{
+  position:fixed;left:0;top:0;z-index:130;
+  display:none;align-items:center;gap:6px;
+  padding:6px 10px;border-radius:var(--r-pill);
+  background:var(--ink);color:var(--bg);
+  font-family:var(--f-ui);font-size:10px;font-weight:500;
+  letter-spacing:.04em;line-height:1;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.5),var(--shadow-sm);
+  pointer-events:none;user-select:none;
+}
+.rate-tip.on{display:inline-flex}
+.rate-tip .rate-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--rate-c2)}
+.rate-tip.rate-b0 .rate-dot{background:var(--rate-c0)}
+.rate-tip.rate-b1 .rate-dot{background:var(--rate-c1)}
+.rate-tip.rate-b2 .rate-dot{background:var(--rate-c2)}
+.rate-tip.rate-b3 .rate-dot{background:var(--rate-c3)}
+.rate-tip.rate-b4 .rate-dot{background:var(--rate-c4)}
+.rate-tip .rate-val{font-weight:600}
+.rate-tip .rate-den{opacity:.62;font-weight:400}
+
+/* ── Сводка: средняя оценка, легенда, прогресс ─────────────────────────── */
+.rate-sum{
+  position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);z-index:55;
+  display:flex;flex-direction:column;gap:5px;
+  padding:7px 12px 8px;
+  max-width:min(94vw,560px);
+  background:var(--card-glass);border:1px solid var(--line2);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+  font-family:var(--f-ui);font-size:9.5px;letter-spacing:.04em;
+  color:var(--ink2);pointer-events:none;user-select:none;
+  opacity:1;visibility:visible;
+  transition:bottom .25s ease,opacity .2s ease,visibility .2s ease;
+}
+.rate-sum[hidden]{display:none}
+.rate-sum-txt{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+.rate-sum.is-busy .rate-sum-txt{color:var(--ink)}
+.rate-legend{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;
+  font-size:8.5px;letter-spacing:.04em;color:var(--ink3);
+  font-variant-numeric:tabular-nums;
+}
+.rate-lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rate-sw{width:9px;height:9px;border-radius:3px;flex:0 0 auto;background:var(--rate-c2)}
+.rate-sw.rate-b0{background:var(--rate-c0)}
+.rate-sw.rate-b1{background:var(--rate-c1)}
+.rate-sw.rate-b2{background:var(--rate-c2)}
+.rate-sw.rate-b3{background:var(--rate-c3)}
+.rate-sw.rate-b4{background:var(--rate-c4)}
+.rate-prog{
+  position:absolute;left:10px;right:10px;bottom:3px;height:2px;
+  border-radius:var(--r-pill);background:var(--line2);
+  overflow:hidden;opacity:0;transition:opacity .2s ease;
+}
+.rate-sum.is-busy .rate-prog{opacity:1}
+.rate-prog > i{
+  display:block;height:100%;width:0;border-radius:var(--r-pill);
+  background:var(--accent);transition:width .25s ease;
+}
+
+/* ── Кнопки ───────────────────────────────────────────────────────────── */
+@keyframes ratePulse{0%,100%{opacity:1}50%{opacity:.32}}
+#btnRate.is-busy > svg{animation:ratePulse 1.25s ease-in-out infinite}
+#rdRate.is-busy > svg{animation:ratePulse 1.25s ease-in-out infinite}
+#rdRate.on{color:var(--accent);background:var(--sel)}
+
+/* ── Читалка, zen, печать ─────────────────────────────────────────────── */
+body.reader .rate-sum{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:min(92vw,460px)}
+body.reader.rd-ui .rate-sum{bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+body.reader.rd-sheet .rate-sum,
+body.zen .rate-sum{
+  opacity:0;visibility:hidden;
+}
+body:has(#workspace[hidden]) .rate-sum{display:none!important}
+body:has(#workspace[hidden]) .rate-tip{display:none!important}
+@media print{
+  #btnRate,#rdRate,.rate-layer,.rate-sum,.rate-tip{display:none!important}
+}
