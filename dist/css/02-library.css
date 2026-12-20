@@ -1,0 +1,368 @@
+/* ==========================================================================
+ * 02-library.css — БИБЛИОТЕКА и статистика
+ * Проект: «Черновик» — веб-редактор рукописей. tests/ — разобранная копия
+ *   src/index.html: 8 CSS-файлов, порядок правил = каскаду оригинала.
+ * Раздел оригинала: src/index.html, строки 81–245 (файл 2 из 8).
+ * Что описывает: экран библиотеки (#library, .lib-top, .lib-body, полка .shelf, обложки .cover), панель статистики (линейный график .chart-*, полоска дней .chart-days, чипы книг .chart-legend), рельс закладок #marksRail, модалка дня #dayModal.
+ * Ключевое: #library, .shelf, .cover, .chart-*, #marksRail, #dayModal, .bm-*.
+ * Порядок: после 01, до 03.
+ * ========================================================================== */
+#library{height:100dvh;display:flex;flex-direction:column;overflow-y:auto;background:radial-gradient(1100px 420px at 50% -8%,var(--glow),transparent 62%),var(--bg)}
+.lib-top{height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line2);user-select:none;position:sticky;top:0;background:var(--bg);z-index:10;transition:background-color .4s}
+.lib-actions{display:flex;gap:6px;align-items:center}
+/* три раздела и кнопки справа: иконки чуть крупнее, как в макете */
+.lib-actions .ibtn{width:34px;height:34px}
+.lib-actions .ibtn svg{width:19px;height:19px}
+.lib-body{max-width:1120px;width:100%;margin:0 auto;padding:48px 35px 24px 30px}
+.lib-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;border-bottom:3px double var(--line);padding-bottom:24px}
+.lib-title{font-family:var(--f-disp);font-weight:400;font-size:clamp(24px,4vw,32px);letter-spacing:.01em;margin-top:12px}
+.lib-stats{font-family:var(--f-ui);font-size:11px;color:var(--ink2);text-align:right;letter-spacing:.04em;line-height:1.8;white-space:nowrap;padding-bottom:4px}
+/* карточка статистики — flex-колонка: в паре с «Что нового» сетка тянет
+   обе карточки до одной высоты, и график забирает свободное место внизу,
+   вместо того чтобы оставлять пустую полосу под легендой */
+.stats-panel{margin-top:36px;background:var(--card-glass);border:1px solid var(--line2);border-radius:0;padding:11px 11px 12px;box-shadow:none;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:16px;position:relative}
+.stats-big{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.stats-big b{font-family:var(--f-disp);font-weight:500;font-size:34px;color:var(--accent);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+.stats-big span{color:var(--ink3);font-family:var(--f-ui);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.stats-totals{display:flex;gap:24px;flex-wrap:wrap}
+.stats-totals > div{display:flex;flex-direction:column;gap:4px;position:relative;padding-left:12px}
+.stats-totals > div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line2)}
+.stats-totals b{font-family:var(--f-ui);font-size:15px;font-weight:500;color:var(--ink);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.chart-wrap{position:relative;height:118px;margin-top:4px;margin-bottom:10px;flex:1 1 auto;min-height:118px}
+.chart-grid{position:absolute;inset:0 0 0 42px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.chart-grid span{position:relative;height:1px;background:var(--line2);opacity:.4}
+.chart-grid span::before{content:attr(data-v);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);font-family:var(--f-ui);font-size:9px;color:var(--ink3);letter-spacing:.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart-plot{position:absolute;inset:4px 0 0 42px;overflow:visible}
+.chart-svg{position:absolute;inset:0;display:block;overflow:visible;pointer-events:none;shape-rendering:geometricPrecision}
+.chart-svg .ser-line{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:0;animation:chartDrawIn .6s ease forwards;transition:opacity .18s,stroke-width .18s}
+.chart-svg .ser-line.is-active{stroke-width:2.4}
+/* заливка под линией — вертикальный градиент цвета книги (см. JS):
+   цвет уходит в прозрачность вниз, области читаются «мягкими тенями» */
+.chart-svg .ser-area{stroke:none;opacity:0;animation:chartDrawIn .8s ease forwards;transition:opacity .18s}
+@keyframes chartDrawIn{from{opacity:0}to{opacity:1}}
+.chart-crosshair{position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--accent) 14%,var(--accent) 86%,transparent);opacity:0;pointer-events:none;transform:translateX(-.5px);transition:opacity .12s}
+.chart-crosshair.on{opacity:.4}
+.chart-dots{position:absolute;inset:0;pointer-events:none}
+.chart-dot{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 0 0 2px var(--card),0 2px 8px rgba(0,0,0,.18)}
+.chart-dot.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.chart-hit{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.chart-tip{position:absolute;top:2px;background:var(--card-glass);border:1px solid var(--line);color:var(--ink);font-family:var(--f-ui);font-size:10px;padding:9px 12px 10px;border-radius:var(--r-md);white-space:nowrap;pointer-events:none;z-index:6;box-shadow:0 14px 34px -14px rgba(0,0,0,.45),var(--shadow-sm);transition:opacity .12s,left .06s linear;opacity:0;min-width:160px;max-width:280px}
+.chart-tip.on{opacity:1}
+.chart-tip .tt-date{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--line2)}
+.chart-tip .tt-row{display:flex;align-items:center;gap:8px;line-height:1.65}
+.chart-tip .tt-row i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.chart-tip .tt-row span{flex:1;color:var(--ink2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart-tip .tt-row b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.chart-tip .tt-row.is-active span{color:var(--ink)}
+.chart-tip .tt-row.is-active b{color:var(--accent)}
+.chart-tip .tt-row .pos{color:var(--neg)}
+.chart-tip .tt-row .negv{color:var(--accent)}
+.chart-tip .tt-empty{color:var(--ink3);font-style:italic;padding:2px 0}
+.chart-tip .tt-sum{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line2);display:flex;justify-content:space-between;gap:12px;color:var(--ink3)}
+.chart-tip .tt-sum b{color:var(--ink);font-weight:500}
+/* подписи периода — под графиком, а не поверх него (старая вёрстка
+   держала их внутри .chart-wrap, где их перекрывали линии) */
+.chart-axis{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:space-between;margin-top:6px;padding:0 0 0 42px;font-family:var(--f-ui);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.chart-axis .is-today{color:var(--accent)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:5px 8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
+.chart-legend-empty{font-family:var(--f-ui);font-size:9.5px;color:var(--ink3);letter-spacing:.04em;font-style:italic}
+.chart-legend-item{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-ui);font-size:9.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-pill);padding:2px 9px 2px 7px;transition:border-color .15s,background .15s,opacity .15s,transform .15s;cursor:pointer;background:transparent;text-align:left;max-width:100%}
+.chart-legend-item:hover{border-color:var(--ink3);background:var(--hover);transform:translateY(-1px)}
+.chart-legend-item.active{border-color:var(--accent);background:var(--sel);color:var(--ink)}
+.chart-legend-item.off{opacity:.35}
+.chart-legend-item i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:block}
+.chart-legend-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+.chart-legend-item b{color:var(--ink3);font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* на подложке --sel сам --accent даёт 4.0:1 (нужно 4.5:1) — как в комментарии
+   к --accent-ink в 01-base.css, текст берём чернилами акцента */
+.chart-legend-item.active b{color:var(--accent-ink)}
+/* полоска дней под графиком — как на гитхабе: квадрат = один день,
+   заливка ярче, чем больше написано; клик — история дня (openDayModal).
+   Отступ сверху — через margin-collapse соседей (14px не хватало:
+   подписи оси .chart-axis лежат ниже .chart-wrap и налезали) */
+.chart-days{position:relative;height:9px;margin:28px 0 0 42px}
+.chart-day{position:absolute;top:0;width:9px;height:9px;margin-left:-4.5px;padding:0;background:transparent;border:1px solid var(--line2);border-radius:var(--r-xs);cursor:pointer;transition:transform .12s,border-color .12s}
+.chart-day:hover{transform:scale(1.4);border-color:var(--ink3);z-index:2}
+.chart-day.l1{background:var(--accent);border-color:transparent;opacity:.24}
+.chart-day.l2{background:var(--accent);border-color:transparent;opacity:.45}
+.chart-day.l3{background:var(--accent);border-color:transparent;opacity:.68}
+.chart-day.l4{background:var(--accent);border-color:transparent;opacity:.95}
+/* метка лучшего дня: ореол + точка + подпись на «вырезанной» подложке */
+.chart-svg .peak-halo{fill:var(--accent);opacity:.14}
+.chart-svg .peak-dot{fill:var(--accent);stroke:var(--card);stroke-width:1.5}
+.chart-svg .peak-lbl{
+  font-family:var(--f-ui);font-size:9px;font-weight:600;fill:var(--ink);letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+  paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round
+}
+/* клик ведёт в историю дня — только там, где по дню есть снапшот */
+.chart-hit.has-day{cursor:pointer}
+.chart-tip .tt-open{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line2);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.ch-marks{display:flex;flex-direction:column;gap:1px;padding:0 8px 6px 0;margin-top:1px;transform:translateX(var(--wx,0px));opacity:var(--wo,1)}
+.mark-item{display:flex;align-items:center;gap:10px;padding:3px 8px 3px 30px;border-radius:var(--r-sm);cursor:pointer;font-size:11.5px;color:var(--ink3);transition:background .15s,color .15s,margin-top .24s cubic-bezier(.2,.7,.2,1);position:relative;min-width:0}
+.mark-item::before{content:"";position:absolute;left:15px;top:50%;width:6px;height:6px;background:var(--accent);transform:translate(-50%,-50%) rotate(45deg);border-radius:var(--r-xs);transition:transform .22s cubic-bezier(.2,.7,.2,1),background .15s,opacity .15s;opacity:.9}
+.mark-item:hover{background:var(--hover);color:var(--ink)}
+.mark-item:hover::before{transform:translate(-50%,-50%) rotate(225deg) scale(1.15);background:var(--ink);opacity:1}
+.ch-marks:hover .mark-item+.mark-item{margin-top:6px}
+.mark-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mark-open{flex:1;min-width:0;display:flex;align-items:center;text-align:left;overflow:hidden}
+.mark-del{width:18px;height:18px;display:grid;place-items:center;color:var(--ink3);opacity:0;transition:opacity .15s,color .15s;font-size:13px;line-height:1;background:transparent;border:0;padding:0}
+.mark-item:hover .mark-del,.mark-item:focus-within .mark-del{opacity:1}
+.mark-del:hover{color:var(--accent)}
+body.side-hidden .ch-marks{display:none}
+/* правый рельс меток — отдельные строки без единого бокса: подложка, рамки
+   и тени убраны совсем (в сжатом режиме — только «палка»; метки текущей
+   главы — акцентные и чуть длиннее); при наведении на рельс или фокусе
+   строка плавно раскрывается в надпись с «галкой» — как в модалке
+   #aiScopeMenu */
+#marksRail{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:34;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-height:76vh;overflow-y:auto;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s,visibility .24s,transform .24s cubic-bezier(.2,.7,.2,1);scrollbar-width:none}
+#marksRail::-webkit-scrollbar{display:none}
+#marksRail.on{opacity:1;visibility:visible;pointer-events:auto}
+.mr-dot{display:flex;align-items:center;height:26px;max-width:34px;padding:0 9px;border:0;background:none;border-radius:var(--r-md);cursor:pointer;flex:0 0 auto;text-align:left;font-family:var(--f-ui);font-size:11px;letter-spacing:.02em;color:var(--ink3);transition:color .16s,translate .18s,opacity .24s,max-width .28s cubic-bezier(.2,.7,.2,1);animation:mrIn .24s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes mrIn{from{opacity:0;translate:10px 0}to{opacity:1;translate:none}}
+.mr-dot:nth-child(2){animation-delay:.03s}
+.mr-dot:nth-child(3){animation-delay:.06s}
+.mr-dot:nth-child(4){animation-delay:.09s}
+.mr-dot:nth-child(5){animation-delay:.12s}
+.mr-dot:nth-child(6){animation-delay:.15s}
+.mr-dot:nth-child(7){animation-delay:.18s}
+.mr-dot:nth-child(8){animation-delay:.21s}
+.mr-dot .d{flex:0 0 auto;width:14px;height:2px;border-radius:var(--r-xs);background:currentColor;opacity:.9}
+.mr-dot .t{max-width:0;opacity:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:max-width .28s cubic-bezier(.2,.7,.2,1),margin-left .28s cubic-bezier(.2,.7,.2,1),opacity .2s .04s}
+/* раскрытие: надпись плавно выезжает из строки (галок больше нет) */
+#marksRail:hover .mr-dot,#marksRail:focus-within .mr-dot{max-width:240px;color:var(--ink2)}
+#marksRail:hover .mr-dot .t,#marksRail:focus-within .mr-dot .t{max-width:170px;opacity:1;margin-left:9px}
+.mr-dot:hover,.mr-dot:focus-visible{color:var(--ink);translate:2px 0}
+.mr-dot.act,.mr-dot.act:hover,.mr-dot.act:focus-visible{color:var(--accent)}
+#marksRail:hover .mr-dot.act,#marksRail:focus-within .mr-dot.act,
+#marksRail:hover .mr-dot.act:hover,#marksRail:focus-within .mr-dot.act:focus-visible{color:var(--accent)}
+body.zen #marksRail{opacity:0!important;visibility:hidden!important}
+.mark-tip-floater{position:fixed;z-index:150;background:var(--card-glass);border:1px solid var(--line);border-radius:var(--r-md);padding:7px 12px;font-family:var(--f-ui);font-size:11px;letter-spacing:.02em;color:var(--ink);box-shadow:0 18px 42px -18px rgba(0,0,0,.5),var(--shadow-sm);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-50%) translateX(-6px);transition:opacity .14s,transform .14s,visibility .14s}
+.mark-tip-floater.on{opacity:1;visibility:visible;transform:translateY(-50%) translateX(0)}
+.mark-tip-floater.flip{transform:translateY(-50%) translateX(6px)}
+.mark-tip-floater.flip.on{transform:translateY(-50%) translateX(0)}
+.mark-tip-floater .mt-num{display:inline-block;font-size:9px;color:var(--accent);margin-right:8px;letter-spacing:.1em;font-weight:500}
+#dayModal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;background:var(--veil-glass);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s,visibility .28s}
+#dayModal.on{opacity:1;visibility:visible;pointer-events:auto}
+.dm-card{width:min(720px,94vw);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--card-glass);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:22px 24px 18px;transform:translateY(12px) scale(.985);transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .28s;}
+#dayModal.on .dm-card{transform:none}
+.dm-head{position:relative;display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line2);margin-bottom:14px}
+.dm-head .wv-dia{width:10px;height:10px}
+#dmTitle{font-family:var(--f-disp);font-weight:500;font-size:clamp(16px,2.4vw,20px);letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-head > .sibtn{position:relative;color:var(--ink2)}
+.dm-meta{font-family:var(--f-ui);font-size:11px;color:var(--ink2);letter-spacing:.02em;margin-bottom:12px;padding:8px 12px;background:var(--hover);border-radius:var(--r-md);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dm-meta b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.dm-meta .pos{color:var(--neg)}
+.dm-meta .neg{color:var(--accent)}
+.dm-body{flex:1;overflow-y:auto;min-height:60px;padding-right:4px}
+.dm-book{border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px}
+.dm-book.dm-new{border-style:dashed;border-color:var(--accent)}
+.dm-bh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dm-bt{font-weight:600;font-size:14px;letter-spacing:-.005em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-d{font-family:var(--f-ui);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.dm-d.pos{color:var(--neg)}
+.dm-d.neg{color:var(--accent)}
+.dm-d.zero{color:var(--ink3);font-weight:400}
+.dm-w{font-family:var(--f-ui);font-size:9.5px;color:var(--ink3);letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dm-ch{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.dm-ch li{display:flex;align-items:baseline;gap:10px;font-size:12px;color:var(--ink2);padding:3px 4px 3px 14px;border-left:1px dashed var(--line2);margin-left:4px}
+.dm-ct{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-cd{font-family:var(--f-ui);font-size:10.5px;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink3)}
+.dm-cd.pos{color:var(--neg)}
+.dm-cd.neg{color:var(--accent)}
+.dm-cd.zero{color:var(--ink3)}
+.dm-empty{color:var(--ink3);font-style:italic;text-align:center;padding:24px 8px;font-size:13px}
+.dm-note{margin-top:14px;padding:10px 12px;border-radius:var(--r-md);background:var(--hover);font-family:var(--f-ui);font-size:10px;color:var(--ink3);line-height:1.65;letter-spacing:.01em;border:1px dashed var(--line2)}
+.dm-note b{color:var(--ink2);font-weight:500}
+.dm-note code{font-family:var(--f-ui);font-size:10px;background:var(--card);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 5px;color:var(--ink2)}
+.dm-foot{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));grid-auto-rows:1fr;gap:21px 25px;margin:22px 0 44px}
+#restoreInput{display:none}
+/* ===== карточка книги на полке: раскрытая книга + твёрдая «страница» ===== */
+/* ===== карточка книги на полке: тёмная «страница» + цветной силуэт ===== */
+.cover{
+  --cv-bg:var(--card);--cv-line:rgba(25,23,18,.16);--cv-frame:var(--page-edge);
+  --cv-shadow:var(--page-edge);
+  --cv-chip:#4b4937;--cv-chip-ink:#f4edda;--cv-title:var(--ink);--cv-status:var(--ink2);
+  --cv-img-chip:#c99a52;
+  --cv-tb:var(--panel);--cv-tb-bd:rgba(25,23,18,.11);--cv-tbh:var(--hover);--cv-ticon:var(--ink3);
+  position:relative;display:flex;flex-direction:column;text-align:left;
+  background:var(--cv-bg);border:1px solid var(--cv-line);border-radius:2px;
+  overflow:hidden;padding:3px;aspect-ratio:3/4;align-self:start;cursor:pointer;
+  box-shadow:5px 5px 0 0 var(--cv-shadow);
+  transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s;
+  content-visibility:auto;contain-intrinsic-size:auto 255px;
+  font-family:var(--f-plex);
+}
+[data-theme="dark"] .cover{
+  --cv-bg:#1b1816;--cv-line:#2a2622;--cv-frame:#8f8878;--cv-shadow:#8f8878;
+  --cv-chip:#aaaaaa;--cv-chip-ink:#1b1b1b;
+  --cv-title:#e4e7e9;--cv-status:#e4e7e9;
+  --cv-tb:#282420;--cv-tb-bd:rgba(240,235,222,.10);--cv-tbh:rgba(233,228,214,.09);--cv-ticon:#a9a294;
+}
+.cover:hover{transform:translateY(-4px);box-shadow:5px 10px 0 0 var(--cv-shadow),0 18px 30px -20px rgba(25,23,18,.5)}
+.cover.boot{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+/* цветной силуэт раскрытой книги: уходит в левый край и в низ карточки.
+   форму даёт силуэт из dist/img/book-green.svg (маска), цвет берётся из книги */
+.cv-bk{position:absolute;left:0;right:0;top:29.2%;bottom:0;pointer-events:none;z-index:0;background:var(--c,var(--accent));-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http://www.w3.org/2000/svg'%20width%3D'161'%20height%3D'194'%20viewBox%3D'0%200%20161%20194'%3E%3Cpath%20d%3D'M85.5%20172.26L159.416%20186.244C159.472%20186.255%20159.529%20186.26%20159.586%20186.26C160.091%20186.26%20160.5%20186.669%20160.5%20187.174V199.745C160.5%20200.303%20160.043%20200.753%20159.485%20200.745L-8.99207%20198.275C-9.54743%20198.267%20-9.98974%20197.807%20-9.97715%20197.252L-5.52761%200.977716C-5.51332%200.3474%20-4.9264%20-0.112576%20-4.31093%200.0241935L7.35789%202.61727C7.74759%202.70387%208.04845%203.01395%208.12325%203.40608L24.5%2089.26L37.3788%20163.561C37.4514%20163.98%2037.7806%20164.307%2038.1998%20164.377L85.5%20172.26Z'%20fill%3D'%2523000'/%3E%3C/svg%3E") left bottom/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http://www.w3.org/2000/svg'%20width%3D'161'%20height%3D'194'%20viewBox%3D'0%200%20161%20194'%3E%3Cpath%20d%3D'M85.5%20172.26L159.416%20186.244C159.472%20186.255%20159.529%20186.26%20159.586%20186.26C160.091%20186.26%20160.5%20186.669%20160.5%20187.174V199.745C160.5%20200.303%20160.043%20200.753%20159.485%20200.745L-8.99207%20198.275C-9.54743%20198.267%20-9.98974%20197.807%20-9.97715%20197.252L-5.52761%200.977716C-5.51332%200.3474%20-4.9264%20-0.112576%20-4.31093%200.0241935L7.35789%202.61727C7.74759%202.70387%208.04845%203.01395%208.12325%203.40608L24.5%2089.26L37.3788%20163.561C37.4514%20163.98%2037.7806%20164.307%2038.1998%20164.377L85.5%20172.26Z'%20fill%3D'%2523000'/%3E%3C/svg%3E") left bottom/contain no-repeat}
+.cv-top,.cv-title,.cv-foot{position:relative;z-index:2}
+/* верхняя строка: возраст, сердце, статус; всё одной высоты 16px */
+.cv-top{display:flex;align-items:center;gap:5px;min-height:16px}
+.cv-chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  height:16px;min-width:32px;padding:0 5px;border-radius:8px;border:0;
+  background:var(--cv-chip);color:var(--cv-chip-ink);
+  font-family:inherit;font-size:10px;font-weight:700;line-height:1;
+  letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.cv-age{cursor:pointer}
+.cv-like{width:24px;min-width:24px;padding:0;cursor:pointer}
+.cv-like img{display:block;height:12px;width:auto}
+/* на тёмных чипах иконки-сердечки из SVG (они чёрные) выворчиваем в светлые.
+   в тёмной теме чипы светлые, поэтому сердце остаётся чёрным */
+.cover:not(.new) .cv-like img{filter:brightness(0) invert(1)}
+[data-theme="dark"] .cover:not(.new) .cv-like img{filter:none}
+.cv-dia{width:9px;height:9px;background:var(--c,var(--accent));transform:rotate(45deg)}
+/* статус: тихая подпись справа, без плашки — как в макете */
+.cv-vis{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);
+  display:inline-flex;align-items:center;height:16px;padding:0;
+  font-family:inherit;font-size:10px;font-weight:600;line-height:1;
+  letter-spacing:.005em;color:var(--cv-status);white-space:nowrap;
+  border-radius:0;background:none;transition:opacity .14s;
+}
+.cv-vis[data-v="public"],.cv-vis[data-v="unlisted"]{background:none;color:var(--cv-status)}
+.cv-vis[hidden]{display:none}
+.cover.has-img .cv-vis{
+  position:relative;left:auto;top:auto;transform:none;margin-left:auto;
+  padding:0 7px;border-radius:8px;
+  background:var(--cv-img-chip);color:#1e1e1e;
+}
+.cover.has-img .cv-vis[data-v="private"]{background:rgba(20,18,14,.58);color:#f4edda}
+.cover.has-img .cv-vis[data-v="unlisted"]{background:rgba(20,18,14,.42);color:#f4edda}
+/* панель инструментов: мягкая плашка в тон карточки, при наведении
+   аккуратно заменяет подпись статуса */
+.cv-tools{
+  position:absolute;right:-1px;top:-3px;display:flex;align-items:center;gap:0;
+  opacity:0;transform:translateY(-3px) scale(.97);transform-origin:100% 0;
+  pointer-events:none;padding:3px;border-radius:10px;
+  background:var(--cv-tb);border:1px solid var(--cv-tb-bd);
+  box-shadow:0 12px 24px -16px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05) inset;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:opacity .16s ease,transform .18s cubic-bezier(.2,.7,.2,1);
+}
+.cover:hover .cv-tools,.cover:focus-within .cv-tools{opacity:1;pointer-events:auto;transform:none}
+.cv-tools button{
+  width:22px;height:22px;padding:0;display:grid;place-items:center;
+  color:var(--cv-ticon);background:transparent;border:0;border-radius:6px;
+  transition:color .15s,background .15s;line-height:1;
+}
+.cv-tools button:hover{color:var(--cv-title);background:var(--cv-tbh)}
+.cv-tools .cv-del{position:relative;margin-left:4px}
+.cv-tools .cv-del::before{content:"";position:absolute;left:-3px;top:7px;bottom:7px;width:1px;background:var(--cv-tb-bd)}
+.cv-tools .cv-del:hover{color:#e5674f;background:rgba(229,103,79,.14)}
+.cv-tools svg{width:13px;height:13px;display:block}
+/* пока открыта панель, статус не мешает */
+.cover:hover .cv-vis,.cover:focus-within .cv-vis{opacity:0}
+/* титул как в макете: только название, жирный IBM Plex Sans,
+   по центру между чипами и нижней полосой */
+.cv-title{
+  position:relative;z-index:2;flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;width:auto;max-width:none;margin:4px 6px;
+  text-align:center;color:var(--cv-title);padding:0;
+}
+.cv-mark,.cv-auth,.cv-rule{display:none}
+.cv-name{
+  font-family:var(--f-plex);font-size:15px;font-weight:500;
+  line-height:1.28;letter-spacing:-.006em;color:var(--cv-title);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden;padding:0 1px;text-wrap:balance;
+}
+.cv-author{display:none}
+/* нижняя полоса: цвета не заливаем — сквозь неё виден цветной
+   силуэт книги, поэтому подпись «N глав» лежит прямо на нём */
+.cv-foot{
+  position:relative;z-index:3;display:flex;align-items:center;gap:4px;
+  margin:auto -3px -3px;padding:6px 3px 5px;
+  background:none;border-top:0;
+  font-family:var(--f-plex);font-size:9.5px;font-weight:700;line-height:1;
+  letter-spacing:.01em;color:#17150f;
+}
+.cv-n{font-weight:inherit;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;margin-right:0}
+.cv-ftitle{display:none}
+.cv-ic{display:inline-flex;align-items:center;flex:0 0 auto;transform:translateY(1px)}
+.cv-ic img{display:block;height:8px;width:auto}
+/* кнопка обложки на телефоне; на десктопе она живёт в .cv-tools */
+.cv-cover{display:none}
+/* книга с картинкой: фото с тонкой рамкой, снизу — бумажная полоса как в макете.
+   верхние чипы тоже становятся янтарными, как возраст и статус */
+.cv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:block;background:var(--panel)}
+.cover.has-img{--cv-chip:#b3772f;--cv-chip-ink:#1e1e1e}
+.cover.has-img .cv-bk{display:none}
+.cover.has-img::after{display:none}
+.cover.has-img .cv-foot{
+  margin-top:auto;background:var(--page-edge);color:#1e1e1e;border-top:0;padding:6px 9px 5px;
+}
+.cover.has-img .cv-foot img{filter:none}
+/* в нижней полосе карточки с фото: «N глав», значок текста, затем справа название */
+.cover.has-img .cv-ic.i-au{display:none}
+.cover.has-img .cv-title{
+  position:static;transform:none;z-index:3;flex:0 1 auto;min-height:auto;
+  display:block;width:auto;max-width:62%;
+  margin:0 0 0 auto;padding:0;
+  font-family:var(--f-plex);font-size:9.5px;font-weight:700;line-height:1.1;text-align:right;
+  color:#1e1e1e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+/* ===== карточка «новая книга» / «импорт»: стопка из четырёх книг ===== */
+.cover.new{
+  --nc-fill:var(--chip);--nc-fill-h:#d7ceb9;--nc-bd:transparent;--nc-ink:var(--chip-ink);
+  border:1px solid var(--cv-frame);background:var(--card);
+  box-shadow:5px 5px 0 0 var(--cv-shadow);
+  align-items:center;justify-content:center;gap:5px;padding:20px 4px 4px;
+  color:var(--ink);cursor:default;
+}
+[data-theme="dark"] .cover.new{
+  background:#1b1816;
+  border-color:#3a362f;
+  --nc-fill:rgba(211,207,199,.94);--nc-fill-h:rgba(242,239,233,.98);--nc-bd:rgba(255,255,255,.46);--nc-ink:#1e1e1e;
+}
+.cover.new:hover{transform:translateY(-4px)}
+.nc-stack{position:absolute;left:0;top:21.3%;bottom:0;width:100%;pointer-events:none;z-index:0}
+.nc-stack img{position:absolute;left:0;bottom:0;display:block;width:auto}
+.nc-stack .ns1{height:100%}
+.nc-stack .ns2{height:97.4%}
+.nc-stack .ns3{height:94.8%}
+.nc-stack .ns4{height:92.2%}
+.nc-chips{position:relative;z-index:2;display:flex;flex-wrap:nowrap;justify-content:center;gap:4px}
+.nc-mini{width:26px;min-width:26px;padding:0;gap:2px}
+.nc-age{width:30px;min-width:30px;padding:0}
+.nc-mini img{display:block;height:8px;width:auto}
+.cover.new .cv-chip{
+  background:var(--nc-fill);border:1px solid var(--nc-bd);color:var(--nc-ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.10);cursor:default;
+}
+/* стеклянные плашки из макета: полупрозрачная заливка + светлая рамка */
+[data-theme="dark"] .cover.new .cv-chip,
+[data-theme="dark"] .cover.new .nc-b{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.30);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:none;
+}
+.nc-b{
+  position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;
+  width:92px;height:16px;padding:0;background:var(--nc-fill);color:var(--nc-ink);
+  border:1px solid var(--nc-bd);border-radius:8px;
+  font-family:inherit;font-size:10px;font-weight:600;letter-spacing:0;line-height:1;
+  text-shadow:0 1px 0 rgba(255,255,255,.10);
+  cursor:pointer;transition:border-color .18s,background .18s,color .18s,transform .18s;
+}
+.nc-b:hover{background:var(--nc-fill-h);border-color:var(--accent);color:var(--nc-ink);transform:translateY(-1px)}
+.nc-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* в макете у карточки только чипы и две кнопки */
+.cover.new .nc-cv{display:none}
+
+/* общие метки «новое» — их ждёт карточка новой главы в обзоре книги */
+.nc-dia{width:12px;height:12px;border:1.5px solid currentColor;transform:rotate(45deg);margin-bottom:8px;transition:transform .35s cubic-bezier(.3,1.6,.4,1),background .35s,border-color .35s}
+.nc-t{font-weight:600;font-size:16px}
+.nc-h{font-family:var(--f-ui);font-size:9px;letter-spacing:.2em;text-transform:uppercase}
