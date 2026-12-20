@@ -234,6 +234,7 @@ function normalizeState(s){
       liked:(b.liked===false)?false:true,
       cover:(typeof b.cover==='string'&&b.cover.indexOf('data:image/')===0)?b.cover:'',
       hideEmpty:!!b.hideEmpty,
+      canvas:(b.canvas&&typeof b.canvas==='object'&&Array.isArray(b.canvas.list))?b.canvas:null,
       updated:(typeof b.updated==='number')?b.updated:Date.now(),
       current:(typeof b.current==='string')?b.current:null,
       customTypes:Array.isArray(b.customTypes)?b.customTypes.filter(function(t){return t&&t.k&&t.s}):[],

@@ -171,7 +171,7 @@ function fillChips(box,list){
   return true;
 }
 function fillMessage(box,txt,isErr){box.innerHTML='<div class="sb-empty'+(isErr?' err':'')+'">'+esc(txt)+'</div>'}
-function fillLoading(box){box.innerHTML='<div class="sb-loading"><svg class="sp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 0 1 9 9"/></svg>ищем…</div>'}
+function fillLoading(box){box.innerHTML='<div class="sb-loading"><svg class="sp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" stroke-width="2.4"/></svg>ищем…</div>'}
 function showThesaurusResult(word,res){
   if(!res){hideSynbar();return}
   var okSyn=fillChips(synChips,res.syn);
@@ -400,6 +400,10 @@ editor.addEventListener('click',function(e){
 scroller.addEventListener('click',function(e){
   if(isReader()||isReadOnly())return;
   if(e.target!==scroller&&e.target!==editor)return;
+  /* выделение, начатое в тексте и закончившееся на поле или между абзацами,
+     присылает клик на общего предка (scroller/editor) — раньше он ставил
+     каретку в конец главы и выделение пропадало */
+  var cs=getSelection();if(cs&&!cs.isCollapsed&&String(cs).length)return;
   caretEnd(ensureLastP());editor.focus();
 });
 document.addEventListener('click',function(e){
@@ -687,8 +691,8 @@ function renderList(animate){
     el.setAttribute('data-ch',ch.id);         /* адрес для копий-колец и поиска */
     if(animate)el.style.animationDelay=(i*35)+'ms';
     el.draggable=!isReadOnly();
-    var nbIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px"><path d="M4 20l1-4L16.5 4.5a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L8 19l-4 1Z"/><path d="M14.5 6.5l3 3"/></svg>';
-    var pkIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:11px;height:11px"><path d="M12 6.2C10.5 4.9 8.6 4.3 6.5 4.3H4v13.4h2.5c2.1 0 4 .6 5.5 1.9 1.5-1.3 3.4-1.9 5.5-1.9H20V4.3h-2.5c-2.1 0-4 .6-5.5 1.9Z"/><path d="M12 6.2v13.4"/></svg>';
+    var nbIc='<svg style="width:11px;height:11px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h11A2 2 0 0 1 19.5 6.5v6.5L13.5 19H6.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z"/><path d="M13.5 19.2v-4.7a1.5 1.5 0 0 1 1.5-1.5h4.3"/></svg>';
+    var pkIc='<svg style="width:11px;height:11px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.7C10.4 5.2 8.2 4.5 5.5 4.5H3.5v13h2.2c2.5 0 4.6.7 6.3 2 1.7-1.3 3.8-2 6.3-2h2.2v-13h-2c-2.7 0-4.9.7-6.5 2.2Z"/><path d="M12 6.7v12.8"/></svg>';
     el.innerHTML='<button type="button" class="ch-open"><span class="num">'+(isNotes?nbIc:(isPk?pkIc:String(numN).padStart(2,'0')))+'</span><span class="ttl"></span><span class="wc"></span></button>'+
       (isNotes||isReadOnly()?'':'<button type="button" class="del" title="Удалить главу" aria-label="Удалить главу">×</button>');
     el.querySelector('.ttl').textContent=chapterTitle(ch);
@@ -1145,6 +1149,7 @@ function updateCrumb(){
 }
 function loadChapter(c){
   zenAnchor=null;
+  if(typeof rateReset==='function')rateReset();
   if(!c||typeof c!=='object')c={id:null,html:'<p></p>',pos:0,marks:[]};   /* L7 */
   /* F15: html из хранилища/сервера вставляем в живой DOM; если в нём видна
      исполняемая разметка (обработчик события, svg onload, ссылка-скрипт) —
@@ -1521,9 +1526,9 @@ function renderLibrary(){
         '<span class="cv-chip cv-like" role="button" tabindex="0" title="В избранное"></span>'+
         '<span class="cv-vis"></span>'+
         '<span class="cv-tools">'+
-        '<button class="cv-cov" type="button" title="Обложка" data-ftip="Обложка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>'+
-        '<button class="cv-ren" type="button" title="Переименовать" data-ftip="Переименовать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/></svg></button>'+
-        '<button class="cv-del" type="button" title="Удалить" data-ftip="Удалить книгу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>'+
+        '<button class="cv-cov" type="button" title="Обложка" data-ftip="Обложка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="9.8" r="1.4" fill="currentColor" stroke="none"/><path d="M4.7 17.3 9 13a1.4 1.4 0 0 1 2 0l2.4 2.4 1.8-1.8a1.4 1.4 0 0 1 2 0l3.6 3.7"/></svg></button>'+
+        '<button class="cv-ren" type="button" title="Переименовать" data-ftip="Переименовать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5l1-4L16.2 4.8a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.5 18.5l-4 1Z"/><path d="M14 7l3 3"/></svg></button>'+
+        '<button class="cv-del" type="button" title="Удалить" data-ftip="Удалить книгу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.8 7l.8 11.5a2 2 0 0 0 2 1.9h4.8a2 2 0 0 0 2-1.9L17.2 7"/></svg></button></span>'+
       '</span>'+
       (hasImg?'':'<span class="cv-title">'+
         '<i class="cv-mark" aria-hidden="true"></i>'+

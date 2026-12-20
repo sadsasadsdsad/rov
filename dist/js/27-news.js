@@ -62,7 +62,7 @@ function newsShow(v){
   if(el){
     el.classList.remove('np-in');void el.offsetWidth;el.classList.add('np-in');
   }
-  $('#newsBody').scrollTop=0;
+  $('#npBody').scrollTop=0;
 }
 function newsPickTab(t){
   newsTab=t;

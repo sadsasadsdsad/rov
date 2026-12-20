@@ -19,7 +19,11 @@
 body.side-hidden #scroller::before{transform:translateX(38px)}
 @media (max-width:880px){#scroller::before{transform:none}body.side-hidden #scroller::before{transform:none}}
 body.zen #scroller::before{transform:none}
-#editor{max-width:var(--ed-w);margin:0 auto;padding:68px 30px 200px;outline:none;caret-color:var(--accent);min-height:65vh;font-size:17.5px;line-height:1.82;transition:max-width .12s;text-wrap:pretty;position:relative;z-index:1}
+/* --ed-cap (29-canvas.js, fitMargin): когда в главе есть заметки и на
+   экране в принципе есть место, колонка текста слегка поджимается, чтобы
+   под заметку на полях было гарантированно отведено место — а не только
+   когда он случайно остаётся от собственной ширины колонки */
+#editor{max-width:min(var(--ed-w),var(--ed-cap,var(--ed-w)));margin:0 auto;padding:68px 30px 200px;outline:none;caret-color:var(--accent);min-height:65vh;font-size:17.5px;line-height:1.82;transition:max-width .12s;text-wrap:pretty;position:relative;z-index:1}
 /* во время drag-ручки ширина меняется каждый pointermove — transition
    догоняет хвостом и рывит; выключаем до конца перетаскивания */
 #editor.resizing{transition:none}
@@ -48,10 +52,17 @@ body.zen #scroller::before{transform:none}
 #editor .sep span i:nth-child(2){width:7px;height:7px}
 #editor .sep:hover span i{transform:rotate(225deg)}
 #editor .sep.selected{outline:1.5px solid var(--accent);outline-offset:9px;border-radius:var(--r-xs)}
-#editor .nb{position:relative;margin:1.5em 0;padding:14px 16px 12px 18px;border-left:3px solid var(--accent);border-radius:0 var(--r-md) var(--r-md) 0;background:var(--sel);font-family:var(--f-ui);font-size:13px;line-height:1.7;color:var(--ink2);min-height:44px;letter-spacing:.005em}
-#editor .nb::before{content:"ЗАМЕТКА · НЕ ПЕЧАТАЕТСЯ";position:absolute;top:-8px;left:14px;font-family:var(--f-ui);font-size:8px;letter-spacing:.22em;background:var(--bg);padding:0 7px;color:var(--accent);border-radius:var(--r-pill)}
-#editor .nb:empty::after{content:"текст заметки…";color:var(--ink3);font-style:italic}
-#editor .nb:focus{outline:none;background:var(--sel);box-shadow:inset 0 0 0 1px var(--accent)}
+/* Заметка — та же карточка, что и на холсте схем (29-canvas.js,
+   mergeTextNotes): жёлтый тон HUES[0]=45°, скругление 14px, плейсхолдер
+   «Заметка…» — один и тот же объект в двух местах, не два разных стиля.
+   «Не печатается» всплывает только в фокусе, не висит ярлыком постоянно. */
+#editor .nb{position:relative;margin:1.1em 0;padding:11px 14px 10px 15px;border:1px solid hsl(45 24% 42% / .5);border-radius:var(--r-lg,14px);background:hsl(45 45% 90%);font-family:var(--f-ui);font-size:12.5px;line-height:1.72;color:var(--ink2);min-height:1.8em;letter-spacing:.005em;transition:border-color .2s,background-color .2s,box-shadow .2s}
+html[data-theme=sepia] #editor .nb{background:hsl(45 42% 85%)}
+html[data-theme=dark] #editor .nb{background:hsl(45 20% 25%)}
+#editor .nb::before{content:"не печатается";position:absolute;left:15px;top:-13px;font-family:var(--f-ui);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);opacity:0;transition:opacity .15s;pointer-events:none}
+#editor .nb:focus::before{opacity:.85}
+#editor .nb:empty::after{content:"Заметка…";color:var(--ink3);font-style:italic}
+#editor .nb:focus{outline:none;border-color:hsl(45 55% 55%);box-shadow:0 0 0 1px hsl(45 55% 55% / .3)}
 #editor .nb.nb-flash{animation:nbflash 1.6s ease}
 @keyframes nbflash{0%{box-shadow:0 0 0 0 var(--accent)}30%{box-shadow:0 0 0 6px var(--sel)}100%{box-shadow:0 0 0 0 transparent}}
 body.zen #topbar,body.zen #statusbar{opacity:0;pointer-events:none;visibility:hidden}

@@ -147,7 +147,7 @@ function renderAuthProfiles(){
     var b=mk('button');
     b.type='button';b.className='auth-user';
     b.innerHTML='<span class="auth-ava"></span><span class="au-meta"><span class="au-n"></span><span class="au-d"></span></span>'+
-      (u.hash?'<svg class="au-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':'');
+      (u.hash?'<svg class="au-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>':'');
     b.querySelector('.auth-ava').textContent=initials(u.name||u.login);
     b.querySelector('.au-n').textContent=u.name||u.login;
     var cnt=getUserBookCount(u.id);
@@ -560,8 +560,8 @@ $('#authPassToggle').addEventListener('click',function(){
   inp.type=show?'text':'password';
   /* SVG-глаз вместо эмодзи 👁/🙈 — штриховой иконографический язык сайта */
   this.innerHTML=show
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 12C5.1 8.1 8.3 6.2 12 6.2s6.9 1.9 9.2 5.8c-2.3 3.9-5.5 5.8-9.2 5.8S5.1 15.9 2.8 12Z"/><path d="M4.5 4.5l15 15"/></svg>'
+    : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 12C5.1 8.1 8.3 6.2 12 6.2s6.9 1.9 9.2 5.8c-2.3 3.9-5.5 5.8-9.2 5.8S5.1 15.9 2.8 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   this.setAttribute('aria-pressed',show?'true':'false');
   setBtnTitle(this,show?'Скрыть пароль':'Показать пароль');
 });

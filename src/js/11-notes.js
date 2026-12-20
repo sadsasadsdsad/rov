@@ -248,6 +248,7 @@ function insertNoteAtCursor(){
   d.textContent='';
   block.after(d);
   if(!d.nextElementSibling){var p2=mk('p');d.after(p2)}
+  editor.classList.add('sel-note');  /* каретка уходит в заметку — её текст должен быть выделяем */
   editor.focus();
   caretEnd(d);
   updateStats();scheduleSave();

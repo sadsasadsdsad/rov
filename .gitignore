@@ -2,3 +2,5 @@
 .dbpass
 # ключ ИИ-релея (api/ai.php → прокси) — генерирует setup-server.sh/setup-ai.sh
 .aikey
+# ключ GigaChat для оценки фраз (api/fm.php → Cloud.ru Foundation Models)
+.fmkey

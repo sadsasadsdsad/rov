@@ -71,13 +71,13 @@ function aiEl(id){return document.getElementById(id)}
    элемента — без guard один отсутствующий id обрывал бы весь aiInit */
 function aiOn(id,ev,fn){var el=aiEl(id);if(el)el.addEventListener(ev,fn)}
 /* Искра — единая иконка ИИ: кнопки в шапках, шапка панели, пустое
-   состояние, карточка действия. Минималистичная 4-лучевая звезда
-   с вогнутыми гранями (quadri-кривые), заливка currentColor */
-var AI_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3Q13.4 10.6 21 12Q13.4 13.4 12 21Q10.6 13.4 3 12Q10.6 10.6 12 3Z"/></svg>';
-/* Иконки кнопки отправки: стрелка — «Отправить», квадрат — «Стоп»
+   состояние, карточка действия. Мягкая четырёхлучевая звезда,
+   заливка currentColor */
+var AI_SPARK='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8C12.6 8.2 15.8 11.4 21.2 12 15.8 12.6 12.6 15.8 12 21.2 11.4 15.8 8.2 12.6 2.8 12 8.2 11.4 11.4 8.2 12 2.8Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+/* Иконки кнопки отправки: мягкая стрелка вверх — «Отправить», квадрат — «Стоп»
    (подмена в aiSetBusy, чтобы клик во время генерации читался правильно) */
-var AI_SEND_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-var AI_STOP_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+var AI_SEND_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-5.5 5.5M12 5l5.5 5.5"/></svg>';
+var AI_STOP_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="3.2"/></svg>';
 /* Все кнопки открытия панели: #aiFab (в #topbar редактора) и
    #aiFabLib (в шапке библиотеки); устаревшая разметка содержит только
    #aiFab (плавающая пилюля) — она тоже попадает в список */
